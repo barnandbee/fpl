@@ -1,1 +1,51 @@
-# fpl
+# Banter League
+
+A static site for a ten-team Fantasy Premier League mini-league: table, line-ups, head to head, transfers and awards.
+Plain HTML, CSS and JavaScript, with no framework and nothing to compile.
+
+## Weekly update (Windows)
+
+First time only:
+
+1. Install [Git](https://git-scm.com/download/win) and [Python 3](https://www.python.org/downloads/). For Python you can also run `winget install Python.Python.3.13`.
+2. Clone this repository and open a terminal in its folder.
+
+After each gameweek has finished and FPL has checked the scores:
+
+```
+.\update.cmd
+```
+
+It fetches the latest data from the public FPL API (no login), rebuilds the site data, checks it and commits it. It takes several minutes, because it pauses between requests. The first run asks for the league ID, which is the number in the league's page address on the FPL site, and remembers it on your computer only.
+
+If the fetch is incomplete or a check fails, it stops and keeps the old data. When you are happy, publish with:
+
+```
+git push
+```
+
+## Privacy
+
+This repository is public and shows team names only.
+
+- Source data lives in `private/`, which git ignores. Real names, entry IDs and the league ID stay there.
+- `scripts/build_site.py` drops those fields when it writes `data/`.
+- `scripts/check.py` searches every file, and every new commit's author details, for names, IDs and email addresses. The update turns on a pre-push hook that runs it and stops the push if it finds any.
+- The update sets this folder's commit address to a GitHub no-reply address.
+
+## Files
+
+| Path | What it does |
+|---|---|
+| `index.html`, `css/`, `js/`, `fonts/` | The site |
+| `data/` | JSON the site reads, written by the update |
+| `scripts/update.py` | Runs the steps below in order |
+| `scripts/fetch_fpl.py` | Downloads the league |
+| `scripts/check_structure.py` | Checks the download's key names; prints no values |
+| `scripts/build_csvs.py` | Turns the download into CSVs |
+| `scripts/build_site.py` | Turns the CSVs into `data/` |
+| `scripts/check.py` | Data and privacy checks |
+
+To look at the site locally, run `py -m http.server` in this folder and open http://localhost:8000.
+
+Fonts are League Gothic and Archivo, under the SIL Open Font Licence. Not connected to the Premier League or FPL.
