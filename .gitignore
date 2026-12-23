@@ -1,0 +1,14 @@
+# Source data holds real names. None of it belongs in this public repository.
+private/
+raw/
+FPL/
+*.csv
+*.zip
+*_raw.json
+.incoming/
+
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db
