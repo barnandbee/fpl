@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stops a push if a manager name, id or email address would be published.
+for py in "py -3" python3 python; do
+  if $py -c "import sys; sys.exit(sys.version_info < (3, 9))" >/dev/null 2>&1; then
+    exec $py -X utf8 scripts/check.py --push
+  fi
+done
+echo "Python 3 was not found, so the privacy check could not run. Push stopped."
+exit 1
