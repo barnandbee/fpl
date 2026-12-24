@@ -79,7 +79,7 @@ async function picture(gw, { splash, rest, W }) {
   byRank.forEach((r, i) => {
     const m = M(r), cy = y + rh * i, mid = cy + rh / 2; if (crests[i]) x.drawImage(crests[i], p, cy + 4, (rh - 8) / 1.2, rh - 8);
     x.fillStyle = TINT[m.colour % TINT.length]; x.globalAlpha = .28; x.fillRect(p + 74, cy + 5, Math.max(4, (w - 2 * p - 74) * r.net / hi), rh - 10); x.globalAlpha = 1;
-    G(rh * .7); say(m.name, p + 88, mid + rh * .25); G(rh * .76); say(r.net, w - p - 10, mid + rh * .27, 'right');
+    G(rh * .7); say(m.name, p + 88, mid + rh * .25); const nw = x.measureText(m.name).width; G(rh * .5); say(m.by, p + 100 + nw, mid + rh * .25, 'left', '#69474a'); G(rh * .76); say(r.net, w - p - 10, mid + rh * .27, 'right');
   });
   y += rh * byRank.length + 10; x.fillStyle = ink; x.fillRect(p, y, w - 2 * p, 6); y += 8;
   const side = rest.filter(s => ['win', 'flop', 'bench', 'dud', 'hero', 'top', 'hit'].includes(s.kind)).slice(0, 2), cw = (w - 2 * p - 40) / 2;

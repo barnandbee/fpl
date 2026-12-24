@@ -122,8 +122,10 @@ export const crest = (m, size = 30) => {
   return m.crest ? h('img', { class: 'crest', src: `crests/${m.slug}.svg`, alt: '', width: Math.round(size / 1.2), height: size, style: { height: `${size / 16}rem` } })
     : s('svg', { class: `crest ${cls(m)}`, viewBox: '0 0 200 240', 'aria-hidden': 'true', style: { height: `${size / 16}rem` } }, s('path', { d: 'M20 16H180V118C180 174 140 206 100 232C60 206 20 174 20 118Z', fill: 'var(--c)', stroke: 'var(--ink)', 'stroke-width': 8 }), s('text', { x: 100, y: 140, 'text-anchor': 'middle', fill: 'var(--paper)', style: { font: '80px "League Gothic",sans-serif' } }, m.tag));
 };
+/** The manager's initials, so people know whose team it is. */
+export const by = m => h('small', { class: 'by' }, h('span', { class: 'sr' }, 'managed by '), M(m).by);
 /** Crest and name together, for tables and lists with room for it. */
-export const club = (m, size = 30) => h('a', { class: 'mgr club', href: `#/manager/${M(m).slug}` }, crest(m, size), h('span', {}, M(m).name));
+export const club = (m, size = 30) => h('a', { class: 'mgr club', href: `#/manager/${M(m).slug}` }, crest(m, size), h('span', {}, M(m).name, ' ', by(m)));
 export const mgr = (m, label) => h('a', { class: 'mgr', href: `#/manager/${M(m).slug}` }, key(m), h('span', {}, label || M(m).name));
 export const gwLink = (g, label) => h('a', { href: `#/gw/${g}` }, label || `GW${g}`);
 export const teamWeek = (g, m, label) => h('a', { href: `#/gw/${g}/${M(m).slug}` }, label || `GW${g}`);

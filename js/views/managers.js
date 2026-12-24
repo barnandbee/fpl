@@ -1,8 +1,9 @@
-import { D, h, head, sec, mgr, crest, cls, months, seasons, gwLink, teamWeek, pl, need, bySlug, sum, mean, top, low, desc, asc, group, some, list, int, dec, sign, neat, money, plural, nth, figs, tableOf, asTable, short, chip, pairHref, week, POS } from '../lib.js';
+import { D, h, head, sec, mgr, crest, by, cls, months, gwLink, teamWeek, pl, need, bySlug, sum, mean, top, low, desc, asc, group, some, list, int, dec, sign, neat, money, plural, nth, figs, tableOf, asTable, short, chip, pairHref, week, POS } from '../lib.js';
 import { lines, columns, bars } from '../charts.js';
 import { moveItem, valueIn } from './transfers.js';
 import { awards } from './awards.js';
-import { career } from './history.js';
+import { career, tale } from './history.js';
+import { arcs } from '../arcs.js';
 import { prize } from '../prizes.js';
 
 const leagueMean = (g, f) => mean(week(g), f);
@@ -12,7 +13,7 @@ function index() {
   return [
     head('Managers', `${hot[0].name} have the best form`, [`They averaged ${dec(mean(last5(hot[0]), r => r.net))} over the last five gameweeks. Pick a team for its full season.`]),
     sec('All ten teams'.replace('ten', D.managers.length === 10 ? 'ten' : D.managers.length), 'Bars show the last five weekly scores.', h('ul', { class: 'rows' }, D.managers.map(m => h('li', {}, h('a', { href: `#/manager/${m.slug}`, class: `team ${cls(m)}` },
-      crest(m, 44), h('span', {}, h('b', {}, m.name), h('span', { class: 'sub' }, `${nth(m.rank)}, ${int(m.points)} points, ${dec(mean(m.weeks, r => r.net))} a week`)),
+      crest(m, 44), h('span', {}, h('b', {}, m.name), ' ', by(m), h('span', { class: 'sub' }, `${nth(m.rank)}, ${int(m.points)} points, ${dec(mean(m.weeks, r => r.net))} a week`)),
       h('span', { class: 'spark', 'aria-label': `Last five scores: ${last5(m).map(r => r.net).join(', ')}`, role: 'img' }, last5(m).map(r => h('i', { style: { height: `${r.net / hi * 100}%` } }))))))))
   ];
 }
@@ -54,7 +55,7 @@ export default async function ({ args, name }) {
   const v0 = W[0].value, v1 = W.at(-1).value;
 
   return [
-    h('div', { class: 'splash' }, h('div', {}, head('Manager', `${m.name}: ${nth(m.rank)} on ${int(m.points)}`, [
+    h('div', { class: 'splash' }, h('div', {}, head(`Manager: ${m.by}`, `${m.name}: ${nth(m.rank)} on ${int(m.points)}`, [
       `${plural(m.n, 'gameweek')}, ${dec(avg)} a week. `, late && [`Joined in `, gwLink(m.start), `, so use the weekly average to compare. `],
       `Averaged ${dec(form)} over the last ${last5.length}, ${Math.abs(diff) < .05 ? 'level with' : `${dec(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'}`} their season rate.`])), h('div', { class: 'badge-big' }, crest(m, 150))),
     figs([['World rank', short(m.overall)], ['Weeks won', m.won, m.last ? `${m.last} last` : 'never last'], ['Weeks top', m.top], ['Transfers', m.transfers, m.hits ? `−${m.hits} in hits` : 'no hits'], ['Team value', money(m.value), `${money(m.bank)} in the bank`], ['Bench points', m.bench, `${dec(m.bench / m.n)} a week`]]),
@@ -81,6 +82,7 @@ export default async function ({ args, name }) {
         chips.length > 0 && h('p', { class: 'note' }, 'Chips played: ', list(chips.map(c => [c.chip && chip(c.chip), ' ', teamWeek(c.gw, m)])), '.')),
       sec('Against the others', [`Best record: `, h('a', { href: pairHref(m, prey.b) }, `${prey.won}–${prey.drawn}–${prey.lost} v ${D.managers[prey.b].name}`), '. Worst: ', h('a', { href: pairHref(m, bogey.b) }, `${bogey.won}–${bogey.drawn}–${bogey.lost} v ${D.managers[bogey.b].name}`), '.'],
         tableOf([{ t: 'Opponent' }, { t: 'W–D–L', c: 'r' }, { t: 'Points', c: 'r' }], recs.map(r => [mgr(r.b), h('a', { href: pairHref(m, r.b) }, `${r.won}–${r.drawn}–${r.lost}`), sign(r.diff)])))),
+    past7.r.length > 0 && sec('The story so far', null, h('div', { class: 'tales' }, tale(m, arcs(D.managers.map(x => career(x)).filter(c => c.r.length)).get(m), true))),
     sec('Past seasons', peak ? `${plural(m.past.length, 'season')} before this one. Best finish: ${int(peak[2])} in ${peak[0]}.` : 'This is their first season.',
       peak && tableOf([{ t: 'Season' }, { t: 'In this league' }, { t: 'Points', c: 'r' }, { t: 'World rank', c: 'r' }], past.map(([y, p, r]) => [y, place[y] || h('span', { class: 'muted' }, '–'), int(p), r === peak[2] ? h('b', {}, int(r)) : int(r)]))),
     sec('Other teams', null, h('p', { class: 'names spaced' }, others.map(x => mgr(x)))),

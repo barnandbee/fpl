@@ -1,6 +1,6 @@
 """Turns the CSVs into the small JSON files the site reads.
 
-Team names only: manager names, entry ids and the league id are dropped here.
+Team names and managers' initials only: full names, entry ids and the league id are dropped here.
 Run: python scripts/build_site.py [csv_folder] [output_folder]
 """
 import csv, hashlib, json, re, sys, unicodedata
@@ -23,6 +23,12 @@ def num(v):
         return None
     f = float(v)
     return int(f) if f == int(f) else f
+
+
+def initials(name):
+    """First and last initials. The only trace of a manager's name that is published."""
+    w = name.split()
+    return ''.join(x[0] for x in ([w[0], w[-1]] if len(w) > 1 else w)).upper()
 
 
 def slugify(name):
@@ -120,6 +126,7 @@ def build(src, dest, old_core=None):
             'value': num(m['team_value']), 'bank': num(m['bank']), 'won': num(m['gws_won']), 'last': num(m['gws_last']),
             'top': num(m['gws_top_of_league']), 'bestWeek': num(m['best_gw_net']), 'worstWeek': num(m['worst_gw_net']),
             'joke': ids[m['entry_id']][0] in INACTIVITY_JOKE_OK, 'past': past[m['entry_id']],
+            'by': initials(m['manager']),
             'crest': (ROOT / 'crests' / f"{ids[m['entry_id']][0]}.svg").exists(),
         } for m in managers],
         'weeks': [{'gw': int(g['gw']), 'month': g['month'], 'average': num(g['global_average']), 'highest': num(g['global_highest']),

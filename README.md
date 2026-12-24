@@ -26,7 +26,7 @@ git push
 
 ## Privacy
 
-This repository is public and shows team names only.
+This repository is public. It shows team names and managers' initials, and nothing else about them.
 
 - Source data lives in `private/`, which git ignores. Real names, entry IDs and the league ID stay there.
 - `scripts/build_site.py` drops those fields when it writes `data/`.

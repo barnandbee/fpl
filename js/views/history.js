@@ -1,5 +1,18 @@
 import { D, h, head, sec, club, mgr, cls, seasons, group, desc, asc, top, low, sum, mean, some, list, plural, int, nth, tableOf, short } from '../lib.js';
 import { prize } from '../prizes.js';
+import { arcs } from '../arcs.js';
+import { s, crest, by } from '../lib.js';
+
+/** Finishing places as a line: the top of the box is first, the bottom is last. */
+function climb(c) {
+  const w = 320, H = 64, p = 8, n = c.r.length, X = i => n < 2 ? w / 2 : p + i * (w - 2 * p) / (n - 1), Y = x => p + (x.n < 2 ? 0 : (x.pos - 1) / (x.n - 1)) * (H - 2 * p);
+  return h('div', { class: `climb ${cls(c.m)}` }, s('svg', { viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': `Finishing places: ${c.r.map(x => `${x.season}, ${nth(x.pos)} of ${x.n}`).join('; ')}` },
+    s('line', { class: 'grid', x1: 0, x2: w, y1: p, y2: p }), s('line', { class: 'grid', x1: 0, x2: w, y1: H - p, y2: H - p }), s('path', { class: 'line', d: c.r.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(x).toFixed(1)}`).join('') }),
+    c.r.map((x, i) => s('circle', { cx: X(i).toFixed(1), cy: Y(x).toFixed(1), r: x.pos === 1 || x.last ? 5.5 : 3, class: x.pos === 1 ? 'gold' : x.last ? 'wood' : 'dot' }))),
+    h('div', { class: 'axis' }, h('span', {}, c.r[0].season), n > 1 && h('span', {}, c.r.at(-1).season)));
+}
+/** One team's story, its line and its twin. */
+export const tale = (m, a, own) => h('article', {}, !own && crest(m, 56), h('div', {}, !own && h('p', { class: 'whose' }, mgr(m), ' ', by(m)), h('h3', {}, a.name), h('p', {}, a.story), climb(a.c), a.twin && h('p', { class: 'twin' }, h('b', {}, 'Football twin: ', a.twin, '. '), a.why)));
 
 /** Titles, spoons and places for one team. */
 export function career(m, S = seasons()) {
@@ -21,12 +34,13 @@ export default function () {
     head('All-time records', `${names(kings)} ${kings.length > 1 ? 'share the record:' : 'lead the way with'} ${plural(kings[0].titles.length, 'title')}${kings.length > 1 ? ' each' : ''}`,
       [`${S.length} finished seasons, from ${S[0].season}. The league may not have existed for all of them, so each season ranks whoever had an FPL team that year. This season does not count until it is over.`]),
     sec('Champions', null, h('ol', { class: 'roll' }, desc(C.filter(c => c.titles.length), c => c.titles.length).map(c => h('li', {}, prize('champion', c.m, plural(c.titles.length, 'title'), 6), h('div', {}, h('p', { class: 'who' }, club(c.m)), h('p', {}, h('b', {}, plural(c.titles.length, 'title')), ': ', c.titles.map(x => x.season).join(', '))))))),
+    sec('Club histories', 'Lines run from first place at the top to last at the bottom. Gold is a title, brown is last. The stories come from the results, so a team can earn a new one when a season ends.', h('div', { class: 'tales' }, (A => [...A.keys()].sort((a, b) => a.i - b.i).map(m => tale(m, A.get(m))))(arcs(C)))),
     sec('Season by season', 'Place among the teams that played that year. A blank means no FPL team.', h('table', { class: 'coupon seasons' }, h('caption', { class: 'sr' }, 'Finishing place in each season'),
       h('thead', {}, h('tr', {}, h('td'), D.managers.map(m => h('th', { scope: 'col' }, h('a', { href: `#/manager/${m.slug}`, 'aria-label': m.name }, h('span', { class: `key ${cls(m)}` }), m.tag))))),
       h('tbody', {}, [...S].reverse().map(s => h('tr', {}, h('th', { scope: 'row' }, s.season.slice(2)), D.managers.map(m => { const x = s.rows.find(r => r.m === m); return x ? h('td', { class: s.champs.includes(m) ? 'won' : s.last.includes(m) ? 'lost' : '' }, x.pos) : h('td', { class: 'self' }, h('span', { class: 'sr' }, 'No team')); }))))),
       h('div', { class: 'legend gap-s' }, h('span', {}, h('i', { class: 'won' }), 'Champions'), h('span', {}, h('i', { class: 'lost' }), 'Last'))),
-    sec('The all-time table', 'Rivals beaten is the share of the other teams finished above, over every season played. It is the fairest measure when some have played more seasons.',
-      tableOf([{ t: 'Team' }, { t: 'Seasons', c: 'r wide' }, { t: 'Titles', c: 'r' }, { t: 'Top 3', c: 'r' }, { t: 'Last', c: 'r' }, { t: 'Best world rank', c: 'r wide' }, { t: 'Rivals beaten', c: 'r' }], desc(C, c => c.beat).map(c => [club(c.m), c.r.length, c.titles.length || '–', c.podium || '–', c.spoons.length || '–', short(c.best[2]), h('b', { class: 'big' }, `${Math.round(c.beat * 100)}%`)]))),
+    sec('The all-time table', 'Rivals beaten is the share of the other teams finished above, over every season played. It is the fairest measure when some have played more seasons. A wooden spoon is a season finished last among the teams that played that year.',
+      tableOf([{ t: 'Team' }, { t: 'Seasons', c: 'r wide' }, { t: 'Titles', c: 'r' }, { t: 'Top 3', c: 'r' }, { t: 'Wooden spoons', c: 'r' }, { t: 'Best world rank', c: 'r wide' }, { t: 'Rivals beaten', c: 'r' }], desc(C, c => c.beat).map(c => [club(c.m), c.r.length, c.titles.length || '–', c.podium || '–', c.spoons.length || '–', short(c.best[2]), h('b', { class: 'big' }, `${Math.round(c.beat * 100)}%`)]))),
     h('div', { class: 'cols two' },
       sec('Records', null, h('ul', { class: 'briefs' },
         brief(short(best[0].world), 'Best finish in the world', some(best, x => [mgr(x.m), `, ${x.season}`])),

@@ -355,3 +355,14 @@ footer p{border-top:3px solid var(--rule-strong);padding-top:.8rem}
 @media (max-width:359px){.league .crest{display:none}}
 .duel .mgr .key{display:none}
 .seasons tbody th{vertical-align:middle}
+.by{font:600 .72rem/1 "Archivo",system-ui,sans-serif;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.who .by{font-size:.8rem}
+.tales{display:grid;gap:0 2.5rem}
+.tales article{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem .9rem;padding:1rem 0;border-bottom:1px solid var(--rule)}
+.tales article>div:only-child{grid-column:1/-1;max-width:40rem}
+.tales h3{font:400 1.75rem/1 "League Gothic","Arial Narrow",sans-serif;margin:.1rem 0 .35rem}
+.climb{margin:.6rem 0 .5rem;max-width:26rem}
+.climb svg{display:block;width:100%;height:auto;overflow:visible}
+.gold{fill:#f2b21c;stroke:var(--ink);stroke-width:1.5}.wood{fill:#8a5426;stroke:var(--paper);stroke-width:1.5}
+.twin{font-size:.88rem}
+@media (min-width:900px){.tales:has(article+article){grid-template-columns:repeat(2,minmax(0,1fr))}}
