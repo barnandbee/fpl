@@ -1,15 +1,35 @@
-import { D, h, head, sec, club, pl, need, sum, mean, top, low, desc, asc, group, neat, sign, plural, some, dec, money, teamWeek, gwLink, pairHref, int } from '../lib.js';
+import { D, h, head, sec, club, pl, need, sum, mean, top, low, desc, group, list, neat, sign, plural, some, dec, money, teamWeek, gwLink, pairHref, int } from '../lib.js';
 import { valueIn } from './transfers.js';
 import { prize } from '../prizes.js';
 
+const SHELVES = [
+  ['Silverware', null, 'champion cup armband medal house lifebelt padlock cannon'],
+  ['Best by position', 'Average points for each player who counted, before any captain’s doubling.', 'glove wall gears net'],
+  ['The odd shelf', 'Nobody set out to win these.', 'tiles candlestick blocks signpost book bouquet clock'],
+  ['Regrets', null, 'dented bench brokenband button crystal coaster cards rowz piggy spoon'],
+];
+const SHELF = Object.fromEntries(SHELVES.flatMap(([, , models], i) => models.split(' ').map(m => [m, i])));
+
+// ---------- surnames ----------
+const PLAIN = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i', æ: 'ae', œ: 'oe', ß: 'ss', þ: 'th' };
+/** The name on the shirt, without initials or accents: "N.Jackson" gives "jackson". */
+const surname = p => p.name.toLowerCase().replace(/(^|[\s.])\p{L}\.(?=\s*\p{L}|$)/gu, '$1').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z]/g, c => PLAIN[c] ?? c);
+const TILES = { 1: 'eaionrtlsu', 2: 'dg', 3: 'bcmp', 4: 'fhvwy', 5: 'k', 8: 'jx', 10: 'qz' };
+const worth = word => sum([...word], c => +(Object.keys(TILES).find(n => TILES[n].includes(c)) || 0));
+// how many of each letter an English set has
+const BAG = { a: 9, b: 2, c: 2, d: 4, e: 12, f: 2, g: 3, h: 2, i: 9, j: 1, k: 1, l: 4, m: 2, n: 6, o: 8, p: 2, q: 1, r: 6, s: 4, t: 6, u: 4, v: 2, w: 2, x: 1, y: 2, z: 1 };
+// the British edition: six suspects, six weapons and nine rooms
+const CLUEDO = new Set('scarlett mustard white green peacock plum candlestick dagger rope revolver spanner piping pipe hall lounge library study kitchen ballroom conservatory billiard'.split(' '));
+const prime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+
 /** Works out every award. Each one names its trophy, its winners and why. */
 export async function awards() {
-  const [{ transfers, spells }, squads] = await Promise.all([need('moves'), need('squads')]);
+  const [{ transfers, spells }, squads, { odd }] = await Promise.all([need('moves'), need('squads'), need('extras')]);
   // Teams that have made no transfers sit out any award that doing nothing would win.
   const busy = D.managers.filter(m => !m.idle), inPlay = m => !D.managers[m].idle, W = D.weekly.filter(r => inPlay(r.m)), n = D.gws.length;
   const plain = transfers.filter(t => valueIn(t, 'netHeld') != null), val = t => valueIn(t, 'netHeld');
   const out = [];
-  const give = (model, title, winners, body) => winners?.length && out.push({ model, title, winners: winners.map(m => typeof m === 'number' ? D.managers[m] : m), body });
+  const give = (model, title, winners, body) => winners?.length && out.push({ shelf: SHELF[model], model, title, winners: winners.map(m => typeof m === 'number' ? D.managers[m] : m), body });
   const uniq = a => [...new Set(a)];
 
   const now = D.weekly.filter(r => r.gw === D.last), first = now.filter(r => r.rank === 1), rest = now.filter(r => r.rank > 1), end = low(now, r => r.total), above = now.filter(r => r.total > end[0].total);
@@ -44,6 +64,37 @@ export async function awards() {
   if (runs.length) { const r = top(runs, x => x.c); give('house', 'Living rent-free', uniq(r.map(x => x.a)), [some(r, x => [h('a', { href: pairHref(x.a, x.b) }, `Beat ${x.b.name}`), ` ${x.c} weeks running, GW${x.from} to GW${x.to}`], 2), '.']); }
   const lucky = top(busy, m => sum(squads.subs.filter(s => s.m === m.i), s => s.gain) / m.n), saved = squads.subs.filter(s => s.m === lucky[0].i);
   if (saved.length) give('lifebelt', 'Saved by the bench', lucky, `${plural(sum(saved, s => s.gain), 'point')} from ${plural(saved.length, 'automatic substitution')}.`);
+  // ---------- by position, and the odd shelf ----------
+  // every time a player was in a squad; `mult` is 0 when they stayed on the bench
+  const picks = Object.entries(squads.gws).flatMap(([gw, ms]) => Object.entries(ms).flatMap(([m, rows]) => rows.map(r => ({ ...r, gw: +gw, m: +m })))), on = picks.filter(r => r.mult);
+  for (const [pos, model, title, who] of [['GKP', 'glove', 'Golden gloves', 'goalkeepers'], ['DEF', 'wall', 'The brick wall', 'defenders'], ['MID', 'gears', 'The engine room', 'midfielders'], ['FWD', 'net', 'Golden goal', 'forwards']]) {
+    const rows = [...group(on.filter(r => D.p[r.p].pos === pos), r => r.m)].map(([m, a]) => ({ m, v: mean(a, r => r.pts) })), a = rows.length ? top(rows, x => x.v) : [], rest = rows.filter(x => !a.includes(x)), next = rest.length ? top(rest, x => x.v) : [];
+    if (a.length) give(model, title, a.map(x => x.m), [`Their ${who} average ${dec(a[0].v, 2)} points${pos === 'GKP' ? '' : ' each'} a week.`, next.length > 0 && [' Next best: ', some(next, x => D.managers[x.m].name), ` on ${dec(next[0].v, 2)}.`]]);
+  }
+  /** Points each team counted from the players that pass a test, best first. */
+  const from = test => desc([...group(on.filter(r => test(r.p)), r => r.m)].map(([m, a]) => ({ m, v: sum(a, r => r.pts * r.mult), who: desc([...group(a, r => r.p)].map(([p, b]) => ({ p, v: sum(b, r => r.pts * r.mult) })), x => x.v) })), x => x.v);
+  for (const [value, ps] of desc([...group(uniq(on.map(r => r.p)), p => worth(surname(D.p[p])))], x => x[0])) {
+    const a = from(p => ps.includes(p)); if (!(a[0]?.v > 0)) continue;
+    const w = a.filter(x => x.v === a[0].v), p = w[0].who[0].p, word = surname(D.p[p]), lack = uniq([...word]).filter(c => word.split(c).length - 1 > BAG[c]);
+    give('tiles', 'Triple word score', w.map(x => x.m), [`${plural(a[0].v, 'point')} from `, pl(p), `, whose name is worth ${value} in Scrabble tiles. No other surname used in the league beats it.`, lack.length > 0 && ` Pedants will note there is only ${BAG[lack[0]] === 1 ? 'one' : BAG[lack[0]]} ${lack[0].toUpperCase()} in the bag.`]);
+    break;
+  }
+  const clue = from(p => surname(D.p[p]).split(/[^a-z]+/).some(w => CLUEDO.has(w)));
+  if (clue[0]?.v > 0) { const w = clue.filter(x => x.v === clue[0].v); give('candlestick', 'The Cluedo award', w.map(x => x.m), [`${plural(clue[0].v, 'point')} from players who share a name with a suspect, weapon or room: `, some(w[0].who, x => [pl(x.p), ` ${x.v}`], 4), '.']); }
+  const primes = m => m.weeks.filter(r => prime(r.net)), pr = top(D.managers, m => primes(m).length);
+  if (primes(pr[0]).length) give('blocks', 'Prime time', pr, `${plural(primes(pr[0]).length, 'gameweek score')} that ${primes(pr[0]).length === 1 ? 'was a prime number' : 'were prime numbers'}${pr.length > 1 ? ' each' : [': ', ...list(primes(pr[0]).map(r => r.net))].join('')}.`);
+  const clubs = Object.keys(D.clubs), seen = D.managers.map(m => new Set(picks.filter(r => r.m === m.i).map(r => D.p[r.p].club))), tour = top(D.managers, m => seen[m.i].size), missing = clubs.filter(c => !seen[tour[0].i].has(c));
+  give('signpost', 'The grand tour', tour, `Players from ${seen[tour[0].i].size} of the ${clubs.length} Premier League clubs have been in the squad.${tour.length > 1 ? '' : !missing.length ? ' The full set.' : missing.length < 4 ? ` Still to visit: ${list(missing.map(c => D.clubs[c])).join('')}.` : ''}`);
+  const letters = D.managers.map(m => new Set(picks.filter(r => r.m === m.i).map(r => surname(D.p[r.p]).match(/[a-z]/)?.[0]).filter(Boolean))), az = top(D.managers, m => letters[m.i].size), gaps = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(c => !letters[az[0].i].has(c.toLowerCase()));
+  give('book', 'The A to Z', az, `Has owned players whose surnames start with ${letters[az[0].i].size} of the 26 letters.${az.length > 1 ? '' : gaps.length ? ` Missing: ${list(gaps).join('')}.` : ' The full alphabet.'}`);
+  const second = m => m.weeks.filter(r => r.gwRank === 2).length, maid = top(D.managers, second);
+  if (second(maid[0])) give('bouquet', 'Always the bridesmaid', maid, `Second-best score of the week ${second(maid[0]) === 1 ? 'once' : `${second(maid[0])} times`}${maid.length > 1 ? ' each' : `, against ${plural(maid[0].won, 'outright win')}`}.`);
+  const dash = D.managers.filter(m => odd[m.i].late), late = dash.length ? low(dash, m => odd[m.i].late[0]) : [];
+  if (late.length) { const [min, gw, a, b] = odd[late[0].i].late; give('clock', 'Cutting it fine', late, [pl(a), ' for ', pl(b), ` in `, teamWeek(gw, late[0].i), `, ${min < 1 ? 'under a minute' : min < 120 ? plural(min, 'minute') : plural(Math.floor(min / 60), 'hour')} before the deadline. The latest transfer of the season.`]); }
+  const cost = m => odd[m.i].yellow + 3 * odd[m.i].red, dirty = top(D.managers, cost);
+  if (cost(dirty[0])) give('cards', 'The dirtiest team', dirty, `${plural(cost(dirty[0]), 'point')} lost to cards${dirty.length > 1 ? ' each' : `: ${odd[dirty[0].i].yellow} yellow and ${odd[dirty[0].i].red} red`}.`);
+  const row = top(D.managers, m => odd[m.i].pens.length), pens = odd[row[0].i].pens;
+  if (pens.length) give('rowz', 'Row Z', row, [`${plural(pens.length, 'penalty', 'penalties')} missed by players in the team${row.length > 1 ? ', each' : ''}`, row.length < 2 && [': ', some(pens, ([p, gw]) => [pl(p), ' in ', teamWeek(gw, row[0].i)])], '.']);
   // the one award for inactivity, given only to teams marked as fair game
   const idle = D.managers.filter(m => m.idle && m.joke);
   if (idle.length) { const r = top(idle, m => m.bank), m = r[0]; give('piggy', 'Savings account of the year', r, `${money(m.bank)} in the bank and ${plural(m.transfers, 'transfer')} in ${plural(m.n, 'gameweek')}. ${m.bank === Math.max(...D.managers.map(x => x.bank)) ? 'The most cash of any team.' : ''}`); }
@@ -56,7 +107,7 @@ export default async function () {
   const out = await awards(), n = D.gws.length;
   return [
     head('Awards', 'The trophy cabinet', `${out.length} awards after ${n} gameweeks. They are worked out from the data and can change hands every week. Tap a trophy to pick it up and turn it round.`),
-    h('section', {}, h('div', { class: 'honours' }, out.map(a => h('article', {}, prize(a.model, a.winners[0], a.title, null, a.winners.map(m => m.name).join(' & ')), h('div', {}, h('h2', {}, a.title), h('p', { class: 'who' }, some(a.winners, m => club(m))), h('p', {}, a.body)))))),
+    SHELVES.map(([name, note], i) => [name, note, out.filter(a => a.shelf === i)]).filter(x => x[2].length).map(([name, note, mine]) => sec(name, note, h('div', { class: 'honours' }, mine.map(a => h('article', {}, prize(a.model, a.winners[0], a.title, null, a.winners.map(m => m.name).join(' & ')), h('div', {}, h('h3', {}, a.title), h('p', { class: 'who' }, some(a.winners, m => club(m))), h('p', {}, a.body))))))),
     D.managers.some(m => m.idle) && h('p', { class: 'note' }, 'Teams that have made no transfers can win Stick to your guns, but are left out of other awards that doing nothing would win.'),
     h('p', {}, h('a', { class: 'go', href: '#/months' }, 'Manager of the month'), ' · ', h('a', { class: 'go', href: '#/history' }, 'Titles from past seasons')),
   ];

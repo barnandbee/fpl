@@ -4,6 +4,7 @@ Written to data/extras.json by build_site.py.
 """
 import math, random
 from collections import defaultdict
+from datetime import datetime
 
 GOAL = {'GKP': 10, 'DEF': 6, 'MID': 5, 'FWD': 4}      # FPL points per goal
 ASSIST = 3
@@ -201,7 +202,31 @@ def build(read, ix):
             o = now if g == gws[-1] else odds(g, SIMS_PAST)
             k = len(o)
             past.append([g, [[round(o[i][0], 1), round(sum(o[i][:3]), 1), round(o[i][k - 1], 1)] if i in o else None for i in range(len(teams))]])
-    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past}
+    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix)}
+
+
+def oddities(read, ix):
+    """Small facts for the stranger awards: cards, missed penalties and how close a transfer came to the deadline."""
+    out = [{'yellow': 0, 'red': 0, 'pens': [], 'late': None} for _ in ix]
+    form = {(r['player_id'], r['gw']): r for r in read('player_gameweeks')}
+    for p in read('picks'):
+        r = form.get((p['player_id'], p['gw']))
+        if r and int(p['multiplier']):
+            o = out[ix[p['entry_id']]]
+            o['yellow'] += int(r['yellow_cards'])
+            o['red'] += int(r['red_cards'])
+            o['pens'] += [[int(p['player_id']), int(p['gw'])]] * int(r['penalties_missed'])
+    when = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00'))
+    deadline = {g['gw']: when(g['deadline_utc']) for g in read('gameweeks')}
+    for t in read('transfers'):
+        left = (deadline[t['gw']] - when(t['time_utc'])).total_seconds()
+        o = out[ix[t['entry_id']]]
+        if left >= 0 and (o['late'] is None or left < o['late'][0]):
+            o['late'] = [left, int(t['gw']), int(t['player_in_id']), int(t['player_out_id'])]
+    for o in out:
+        if o['late']:
+            o['late'][0] = int(o['late'][0] // 60)
+    return out
 
 
 def subs_problems(read):
