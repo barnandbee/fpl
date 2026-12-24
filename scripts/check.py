@@ -4,7 +4,7 @@ Run: python scripts/check.py            data, then every file git would commit
      python scripts/check.py --push     the same, plus every commit not yet on GitHub (the pre-push hook runs this)
 """
 import csv, json, re, subprocess, sys, unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import extras
@@ -36,6 +36,7 @@ def data_problems(src, site=None):
     for r in weekly:
         if counted[r['gw'], r['entry_id']] != int(r['gross_points']):
             bad.append(f"{r['team_name']} GW{r['gw']}: picks add to {counted[r['gw'], r['entry_id']]}, score was {r['gross_points']}")
+    bad += armbands(src)
     h = {(r['entry_id'], r['opponent_entry_id']): r for r in read(src, 'head_to_head_summary')}
     mirror = {'played': 'played', 'won': 'lost', 'drawn': 'drawn', 'points_for': 'points_against', 'biggest_win': 'biggest_loss'}
     for (a, b), r in h.items():
@@ -54,6 +55,24 @@ def data_problems(src, site=None):
                 bad.append(f"Site data: {m['name']} adds to {s}, table says {m['points']}")
         if len(core['weekly']['rows']) != len(weekly):
             bad.append('Site data: weekly rows do not match the CSV')
+    return bad
+
+
+def armbands(src):
+    """FPL's rule: the vice-captain takes over only if the captain does not play. A captain who plays and scores 0 keeps it."""
+    squad, bad = defaultdict(list), []
+    played = {(r['player_id'], r['gw']): extras.featured(r) for r in read(src, 'player_gameweeks')}
+    for p in read(src, 'picks'):
+        squad[p['entry_id'], p['gw']].append(p)
+    for r in read(src, 'manager_gameweeks'):
+        team = squad[r['entry_id'], r['gw']]
+        cap, vice = (next(p for p in team if p[k] == '1') for k in ('is_captain', 'is_vice_captain'))
+        wearer = next((p for p in (cap, vice) if played.get((p['player_id'], r['gw']))), None)
+        times = 3 if r['chip'] == '3xc' else 2
+        want = {wearer['player_id']: times} if wearer else {}
+        points = int(wearer['player_points']) if wearer else 0
+        if {p['player_id']: int(p['multiplier']) for p in team if int(p['multiplier']) > 1} != want or [int(r['captain_base_points']), int(r['captain_total_points'])] != [points, points * times]:
+            bad.append(f"{r['team_name']} GW{r['gw']}: the captain's points do not follow the vice-captain rule")
     return bad
 
 
@@ -153,7 +172,7 @@ def report(title, bad):
 
 
 if __name__ == '__main__':
-    fail = report('points and head-to-head records add up', data_problems(PRIVATE, ROOT / 'data'))
+    fail = report('points, captains and head-to-head records add up', data_problems(PRIVATE, ROOT / 'data'))
     b, n = file_problems()
     fail |= report(f'no names, ids or emails in {n} files', b)
     if '--push' in sys.argv:

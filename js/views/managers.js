@@ -38,7 +38,7 @@ export default async function ({ args, name }) {
   const big = names.map((n, i) => ({ n, d: mine[i] - them[i] })), strong = top(big, x => x.d)[0], weak = low(big, x => x.d)[0];
 
   // captains
-  const caps = desc([...group(W.filter(r => r.scapId), r => r.scapId)].map(([id, a]) => ({ id, n: a.length, pts: sum(a, r => r.capTotal), best: top(a, r => r.capTotal)[0] })), x => x.pts);
+  const caps = desc([...group(W.filter(r => r.scapId), r => r.scapId)].map(([id, a]) => ({ id, n: a.length, vice: a.filter(r => r.scapId !== r.capId).length, pts: sum(a, r => r.capTotal), best: top(a, r => r.capTotal)[0] })), x => x.pts);
   const right = W.filter(r => { const xi = squads.gws[r.gw][m.i].filter(p => p.mult); return r.scapId && r.capBase === Math.max(...xi.map(p => p.pts)); }).length;
   const blanks = W.filter(r => r.capBase <= 2).length;
 
@@ -65,15 +65,15 @@ export default async function ({ args, name }) {
         columns({ label: 'Weekly score against the league average', items: vs, tone: true, fmt: neat0, tip: d => d.r ? [h('span', { class: 't' }, `Gameweek ${d.gw}`), h('span', { class: 'row' }, h('b', {}, d.r.net), 'points'), h('span', { class: 'row' }, h('b', {}, sign(d.v, 1)), 'v league average'), h('a', { href: `#/gw/${d.gw}/${m.slug}` }, 'Open line-up')] : [h('span', { class: 't' }, `Gameweek ${d.gw}`), 'Not in the league yet'] }),
         asTable([{ t: 'GW' }, { t: 'Score', c: 'r' }, { t: 'League average', c: 'r' }, { t: 'Rank', c: 'r' }], [...W].reverse().map(r => [teamWeek(r.gw, m), r.net, dec(leagueMean(r.gw, x => x.net)), r.rank]))),
       sec('Best and worst weeks', null, h('ul', { class: 'briefs' },
-        [...desc(W, r => r.net).slice(0, 3).map(r => [r, 'Best']), ...asc(W, r => r.net).slice(0, 3).reverse().map(r => [r, 'Worst'])].map(([r, k]) => h('li', {}, h('span', { class: 'big num' }, r.net), h('div', {}, h('h3', {}, k), teamWeek(r.gw, m), `, ${nth(r.gwRank)} that week. Captain `, pl(r.scapId ?? r.capId), ` ${r.capTotal}. `, chip(r.chip))))))),
+        [...desc(W, r => r.net).slice(0, 3).map(r => [r, 'Best']), ...asc(W, r => r.net).slice(0, 3).reverse().map(r => [r, 'Worst'])].map(([r, k]) => h('li', {}, h('span', { class: 'big num' }, r.net), h('div', {}, h('h3', {}, k), teamWeek(r.gw, m), `, ${nth(r.gwRank)} that week. Captain `, pl(r.scapId ?? r.capId), r.scapId && r.scapId !== r.capId ? ' (vice)' : '', ` ${r.capTotal}. `, chip(r.chip))))))),
     h('div', { class: 'cols two' },
       sec('Points by position', `Points per week. Strongest against the league: ${strong.n.toLowerCase()} (${sign(strong.d, 1)}). Weakest: ${weak.n.toLowerCase()} (${sign(weak.d, 1)}).`,
         h('div', { class: 'legend' }, names.map((n, i) => h('span', {}, h('i', { class: `p${i + 1}`, 'aria-hidden': 'true' }), n))), stack(m.name, mine), stack('League average', them)),
       sec('Team value', `Squad plus bank, in £m. ${v1 === v0 ? 'Unchanged' : `${sign(v1 - v0, 1)}m`} since ${late ? 'joining' : 'gameweek 1'}.`,
         lines({ label: 'Team value', height: 200, fmt: v => dec(v), series: [{ m, at: Object.fromEntries(W.map(r => [r.gw, r.value])) }], ref: { name: 'League average', at: Object.fromEntries(active.map(g => [g, leagueMean(g, r => r.value)])) } }), h('p', { class: 'note' }, 'The dashed line is the league average.'))),
     h('div', { class: 'cols two' },
-      sec('Captaincy', `${dec(mean(W, r => r.capTotal))} points a week from the armband. Picked the best player in the team ${right} times out of ${m.n}, and ${blanks === 1 ? 'once' : `${blanks} times`} got 2 or fewer before doubling.`,
-        tableOf([{ t: 'Captain' }, { t: 'Weeks', c: 'r' }, { t: 'Points', c: 'r' }, { t: 'Best', c: 'r' }], caps.map(c => [pl(c.id), c.n, h('b', {}, c.pts), [c.best.capTotal, ' in ', teamWeek(c.best.gw, m)]]))),
+      sec('Captaincy', `${dec(mean(W, r => r.capTotal))} points a week from the armband. It was on the best player in the team ${right} times out of ${m.n}, and ${blanks === 1 ? 'once' : `${blanks} times`} got 2 or fewer before doubling.`,
+        tableOf([{ t: 'Captain' }, { t: 'Weeks', c: 'r' }, { t: 'Points', c: 'r' }, { t: 'Best', c: 'r' }], caps.map(c => [[pl(c.id), c.vice > 0 && h('span', { class: 'sub' }, c.vice === c.n ? ' as vice' : ` ${c.vice} as vice`)], c.n, h('b', {}, c.pts), [c.best.capTotal, ' in ', teamWeek(c.best.gw, m)]]))),
       sec('Most valuable players', 'Points that counted, with captaincy doubled and bench weeks ignored.',
         bars(mvps.map(p => ({ m, v: p.counted, label: pl(p.p), sub: `Started ${p.started}${p.cap ? `, captain ${p.cap}` : ''}` }))))),
     h('div', { class: 'cols two' },

@@ -45,7 +45,7 @@ export async function awards() {
   const cap = top(busy, m => mean(m.weeks, r => r.capTotal));
   give('armband', 'Captaincy genius', cap, `${dec(mean(cap[0].weeks, r => r.capTotal))} captain points a week, the best in the league. ${sum(cap[0].weeks, r => r.capTotal)} in all.`);
   const flop = top(busy, m => m.weeks.filter(r => r.capBase <= 2).length / m.n);
-  give('brokenband', 'Armband curse', flop, `${flop[0].weeks.filter(r => r.capBase <= 2).length} captains out of ${flop[0].n} scored 2 or fewer before doubling.`);
+  give('brokenband', 'Armband curse', flop, `The armband brought in 2 points or fewer, before doubling, in ${flop[0].weeks.filter(r => r.capBase <= 2).length} weeks out of ${flop[0].n}.`);
   const still = low(busy, m => m.transfers);
   give('padlock', 'Most stubborn manager', still, `${plural(still[0].transfers, 'transfer')} in ${plural(still[0].n, 'gameweek')}, the fewest of anyone who has made one.`);
   const loyal = low(D.managers, m => m.transfers), t0 = loyal[0].transfers;

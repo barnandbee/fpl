@@ -16,6 +16,11 @@ SIMS_PAST = 2000
 MIN_WEEKS = 4       # too little to go on before this
 
 
+def featured(r):
+    """FPL counts a player as having played if they were on for a minute or were booked, even from the bench."""
+    return int(r['minutes']) > 0 or int(r['yellow_cards']) > 0 or int(r['red_cards']) > 0
+
+
 def original_slots(team, subs):
     """Undoes auto-subs, giving the order the manager actually picked."""
     slot = {p['player_id']: int(p['squad_slot']) for p in team}
@@ -42,10 +47,10 @@ def auto_subs(order, pos, played):
     return xi
 
 
-def frozen(order, cap, vice, pos, pts, mins, g):
+def frozen(order, cap, vice, pos, pts, played, g):
     """The score if this team had simply been left alone in gameweek g."""
-    xi = auto_subs(order, pos, lambda p: mins.get((p, g), 0) > 0)
-    arm = cap if mins.get((cap, g), 0) > 0 else vice
+    xi = auto_subs(order, pos, lambda p: played.get((p, g), False))
+    arm = cap if played.get((cap, g), False) else vice
     return sum(pts.get((p, g), 0) for p in xi) + (pts.get((arm, g), 0) if arm in xi else 0)
 
 
@@ -114,7 +119,7 @@ def build(read, ix):
         subs[s['entry_id'], int(s['gw'])].append(s)
     pw = {(r['player_id'], int(r['gw'])): r for r in read('player_gameweeks')}
     pts = {k: int(r['total_points']) for k, r in pw.items()}
-    mins = {k: int(r['minutes']) for k, r in pw.items()}
+    played = {k: featured(r) for k, r in pw.items()}
     pos = {p['player_id']: p['position'] for p in read('players')}
 
     # ---------- what if ----------
@@ -126,7 +131,7 @@ def build(read, ix):
         cap = next(p['player_id'] for p in first if p['is_captain'] == '1')
         vice = next(p['player_id'] for p in first if p['is_vice_captain'] == '1')
         bonus = lambda g: sum((int(p['multiplier']) - 1) * int(p['player_points']) for p in squad[t, g] if int(p['multiplier']) > 1)
-        still = [frozen(order, cap, vice, pos, pts, mins, g) for g in mine]
+        still = [frozen(order, cap, vice, pos, pts, played, g) for g in mine]
         whatif.append({
             'actual': sum(int(row[t, g]['net_points']) for g in mine),
             'nohits': sum(int(row[t, g]['gross_points']) for g in mine),
@@ -277,7 +282,7 @@ def oddities(read, ix):
 def subs_problems(read):
     """Replays every real gameweek through auto_subs. If it matches FPL each time, the what-if table can be trusted."""
     pos = {p['player_id']: p['position'] for p in read('players')}
-    mins = {(r['player_id'], r['gw']): int(r['minutes']) for r in read('player_gameweeks')}
+    played = {(r['player_id'], r['gw']): featured(r) for r in read('player_gameweeks')}
     squad, subs, bad = defaultdict(list), defaultdict(list), []
     for p in read('picks'):
         squad[p['entry_id'], p['gw'], p['team_name']].append(p)
@@ -286,7 +291,7 @@ def subs_problems(read):
     for (e, g, name), team in squad.items():
         if team[0]['chip'] == 'bboost':
             continue
-        xi = auto_subs(original_slots(team, subs[e, g]), pos, lambda p: mins.get((p, g), 0) > 0)
+        xi = auto_subs(original_slots(team, subs[e, g]), pos, lambda p: played.get((p, g), False))
         if set(xi) != {p['player_id'] for p in team if int(p['multiplier'])}:
             bad.append(f'{name} GW{g}: auto-subs do not match FPL')
     return bad

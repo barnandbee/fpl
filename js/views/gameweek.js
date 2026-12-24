@@ -27,14 +27,14 @@ function overview(gw) {
 function captains(rows) {
   const by = new Map();
   for (const r of rows) { const k = r.scapId ?? 'none'; by.set(k, [...(by.get(k) || []), r]); }
-  return h('ul', { class: 'briefs' }, desc([...by], ([, a]) => a[0].capBase).map(([id, a]) => h('li', {}, h('span', { class: 'big num' }, a[0].capBase), h('div', {}, h('b', {}, id === 'none' ? 'No captain played' : pl(id)), h('div', { class: 'names small' }, a.map((r, i) => [i ? ', ' : '', mgr(r.m), r.capMult === 3 && ' (×3)']))))));
+  return h('ul', { class: 'briefs' }, desc([...by], ([, a]) => a[0].capBase).map(([id, a]) => h('li', {}, h('span', { class: 'big num' }, a[0].capBase), h('div', {}, h('b', {}, id === 'none' ? 'No captain played' : pl(id)), h('div', { class: 'names small' }, a.map((r, i) => [i ? ', ' : '', mgr(r.m), r.capMult === 3 && ' (×3)', r.scapId && r.scapId !== r.capId && [' (vice, as ', pl(r.capId), ' did not play)']]))))));
 }
 
 /** One player on the pitch. The figure is what counted towards the score. */
 function man(p, opp, { sub, off, bench, m }) {
   const q = D.p[p.p], cap = p.mult > 1, pts = bench ? p.pts : p.pts * p.mult;
-  const tag = cap ? (p.mult === 3 ? '×3' : 'C') : p.flag === 1 ? 'C' : p.flag === 2 ? 'V' : sub ? '↑' : off ? '↓' : null;
-  const say = `${q.name}, ${plural(pts, 'point')}${cap ? `, captain, ${p.pts} times ${p.mult}` : ''}${sub ? ', came off the bench' : ''}${off ? ', subbed off' : ''}, ${p.mins} minutes, ${opp || 'opponent unknown'}`;
+  const tag = cap ? (p.mult === 3 ? '×3' : p.flag === 2 ? 'V' : 'C') : p.flag === 1 ? 'C' : p.flag === 2 ? 'V' : sub ? '↑' : off ? '↓' : null;
+  const say = `${q.name}, ${plural(pts, 'point')}${cap ? `, ${p.flag === 2 ? 'vice-captain, took over as captain' : 'captain'}, ${p.pts} times ${p.mult}` : ''}${sub ? ', came off the bench' : ''}${off ? ', subbed off' : ''}, ${p.mins} minutes, ${opp || 'opponent unknown'}`;
   return h('a', { class: `man ${cls(m)}${cap ? ' cap' : ''}`, href: `#/player/${p.p}`, 'aria-label': say }, h('span', { class: 'pts' }, neat(pts)), tag && h('span', { class: 'badge' }, tag), h('span', { class: 'nm' }, q.name), h('span', { class: 'op' }, p.mins ? opp : `${opp || ''} 0 mins`));
 }
 function markings() {
@@ -53,7 +53,7 @@ async function lineUp(gw, m) {
     head([gwLink(gw, `Gameweek ${gw}`), ' line-up'], `${m.name} score ${r.net}`, [some(best, p => pl(p.p)), ` ${best.length > 1 ? 'each ' : ''}returned ${best[0].pts * best[0].mult}. `, r.hit > 0 && `The score includes a −${r.hit} hit. `, r.chip && `${CHIP[r.chip]} played. `, mgr(m, 'Team page')]),
     stepper(gw, m),
     figs([['Week rank', r.gwRank, `of ${others.length}`], ['League rank', r.rank, r.move ? `${r.move > 0 ? 'up' : 'down'} ${Math.abs(r.move)}` : 'no change'], ['v FPL average', sign(r.vsAvg)], ['Bench', r.bench, 'points unused'], ['Best possible', r.best, 'from these 15'], ['Transfers', r.transfers, r.hit ? `−${r.hit} hit` : 'no hit']]),
-    h('section', {}, h('h2', {}, lines.slice(1).map(x => x.length).join('-')), h('p', { class: 'note' }, 'C is the captain, whose points are multiplied. ↑ came off the bench. Tap a player for their season.'),
+    h('section', {}, h('h2', {}, lines.slice(1).map(x => x.length).join('-')), h('p', { class: 'note' }, 'C is the captain, whose points are multiplied. V is the vice-captain, who takes over only if the captain does not play. ↑ came off the bench. Tap a player for their season.'),
       h('div', { class: 'pitch' }, markings(), lines.map(l => h('div', { class: 'line-up' }, l.map(p => man(p, opp(p.p), { m, sub: subs.some(x => x.in === p.p) }))))),
       h('div', { class: 'bench' }, h('h3', {}, boost ? 'Bench, all counted' : 'Bench'), h('div', { class: 'line-up' }, bench.map(p => man(p, opp(p.p), { m, bench: true, off: subs.some(x => x.out === p.p) }))))),
     sec('Other line-ups this week', null, h('p', { class: 'names' }, others.filter(x => x.m !== m.i).map((x, i) => [i ? ' · ' : '', h('a', { class: 'mgr', href: `#/gw/${gw}/${D.managers[x.m].slug}` }, h('span', { class: `key ${cls(x.m)}` }), h('span', {}, `${D.managers[x.m].name} ${x.net}`))]))),

@@ -19,7 +19,7 @@ export default async function ({ args }) {
     sec('Who has owned them', mine.length ? 'Bars show the weeks in each squad. The figure is points that counted for that team, with captaincy doubled.' : 'No one in this league.',
       mine.length > 0 && [h('ul', { class: 'rows' }, teams.map(t => h('li', {}, h('div', { class: 'top' }, mgr(t.m), h('span', { class: 'big num' }, t.counted)),
         h('div', { class: `spell ${cls(t.m)}`, 'aria-hidden': 'true' }, t.a.map(s => h('i', { style: { left: pc(s.from), width: `calc(${(s.to - s.from + 1) / n * 100}% - 2px)` } }))),
-        h('div', { class: 'sub' }, t.a.map((s, i) => [i ? ' and ' : '', teamWeek(s.from, t.m), s.to > s.from ? [' to ', teamWeek(s.to, t.m)] : '', ` at ${money(s.buy)}`]), t.cap ? `. Captain ${t.cap === 1 ? 'once' : `${t.cap} times`}` : '', t.bench ? `. ${plural(t.bench, 'point')} left on the bench` : '', '.')))),
+        h('div', { class: 'sub' }, t.a.map((s, i) => [i ? ' and ' : '', teamWeek(s.from, t.m), s.to > s.from ? [' to ', teamWeek(s.to, t.m)] : '', ` at ${money(s.buy)}`]), t.cap ? `. Wore the armband ${t.cap === 1 ? 'once' : `${t.cap} times`}` : '', t.bench ? `. ${plural(t.bench, 'point')} left on the bench` : '', '.')))),
       h('div', { class: 'axis', 'aria-hidden': 'true' }, h('span', {}, `GW${D.gws[0]}`), h('span', {}, `GW${D.last}`))],
       free.length > 0 && h('p', { class: 'note' }, 'Also in a Free Hit squad: ', free.map(([g, m], i) => [i ? ', ' : '', mgr(m), ' ', teamWeek(g, m)]), '.')),
   ];
