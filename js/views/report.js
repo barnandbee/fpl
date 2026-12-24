@@ -12,13 +12,18 @@ async function picture(gw, { splash, rest, W }) {
   const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   const byRank = [...W], [medal, ...crests] = await Promise.all([splash.m?.crest ? load(`crests/${splash.m.slug}.svg`) : null, ...byRank.map(r => M(r).crest ? load(`crests/${M(r).slug}.svg`) : null)]);
   const say = (t, X, y, a = 'left', col = ink) => { x.textAlign = a; x.fillStyle = col; x.fillText(t, X, y); }, wrap = (t, max) => t.split(' ').reduce((l, q) => { const s = l.at(-1) ? `${l.at(-1)} ${q}` : q; x.measureText(s).width > max && l.at(-1) ? l.push(q) : l[l.length - 1] = s; return l; }, ['']);
-  x.fillStyle = paper; x.fillRect(0, 0, w, H); x.fillStyle = ink; x.fillRect(0, 0, w, 104); G(78); say('BANTER LEAGUE', p, 79, 'left', paper); G(40); say(`GAMEWEEK ${gw}`, w - p, 68, 'right', paper);
-  let y = 118, size = 210, lines; const t = splash.title.toUpperCase();
+  // the masthead, borrowed from the page header
+  const logo = () => {
+    const [boot, laces, banter, league] = [...document.querySelectorAll('.logo path')].map(n => new Path2D(n.getAttribute('d')));
+    x.save(); x.translate(p, 37); x.scale(.52, .52); x.fillStyle = x.strokeStyle = paper; x.fill(boot); x.lineWidth = 6; x.lineCap = 'round'; x.stroke(laces); x.fill(league); x.fillStyle = ink; x.fill(banter); x.restore();
+  };
+  x.fillStyle = paper; x.fillRect(0, 0, w, H); x.fillStyle = ink; x.fillRect(0, 0, w, 120); logo(); G(46); say(`GAMEWEEK ${gw}`, w - p, 89, 'right', paper);
+  let y = 130, size = 210, lines; const t = splash.title.toUpperCase();
   do { size -= 6; G(size); lines = wrap(t, w - 2 * p); } while (lines.length > 2 || (lines.length > 1 && size > 138) || lines.some(l => x.measureText(l).width > w - 2 * p));
   for (const l of lines) { y += size * .9; say(l, p, y); }
   y += 30; x.font = '400 40px Archivo'; for (const l of wrap(text(splash.body), w - 2 * p - 200)) { y += 50; say(l, p, y); }
-  if (medal) x.drawImage(medal, w - p - 165, 118 + size * .9 * lines.length + 26, 165, 198);
-  y = Math.max(y + 34, 118 + size * .9 * lines.length + 235); x.fillRect(p, y, w - 2 * p, 6); y += 14;
+  if (medal) x.drawImage(medal, w - p - 165, 130 + size * .9 * lines.length + 26, 165, 198);
+  y = Math.max(y + 34, 130 + size * .9 * lines.length + 235); x.fillRect(p, y, w - 2 * p, 6); y += 14;
   const tail = 320, rh = Math.min(66, (H - tail - y) / byRank.length), hi = Math.max(...byRank.map(r => r.net));
   byRank.forEach((r, i) => {
     const m = M(r), cy = y + rh * i, mid = cy + rh / 2; if (crests[i]) x.drawImage(crests[i], p, cy + 4, (rh - 8) / 1.2, rh - 8);
