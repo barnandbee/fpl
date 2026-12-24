@@ -2,7 +2,7 @@
 
 Written to data/extras.json by build_site.py.
 """
-import math, random
+import math, random, re
 from collections import defaultdict
 from datetime import datetime, timedelta
 from statistics import median
@@ -208,7 +208,7 @@ def build(read, ix):
             o = now if g == gws[-1] else odds(g, SIMS_PAST)
             k = len(o)
             past.append([g, [[round(o[i][0], 1), round(sum(o[i][:3]), 1), round(o[i][k - 1], 1)] if i in o else None for i in range(len(teams))]])
-    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix), 'habits': habits(read, ix), 'events': events(read)}
+    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix), 'clubs': club_points(read, ix), 'habits': habits(read, ix), 'events': events(read)}
 
 
 when = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00'))
@@ -257,8 +257,8 @@ def events(read):
 
 
 def oddities(read, ix):
-    """Small facts for the stranger awards: cards, missed penalties and how close a transfer came to the deadline."""
-    out = [{'yellow': 0, 'red': 0, 'pens': [], 'late': None} for _ in ix]
+    """Small facts for the stranger awards: cards, missed penalties, chances wasted, early exits and how close a transfer came to the deadline."""
+    out = [{'yellow': 0, 'red': 0, 'pens': [], 'late': None, 'xg': 0, 'goals': 0, 'baths': 0} for _ in ix]
     form = {(r['player_id'], r['gw']): r for r in read('player_gameweeks')}
     for p in read('picks'):
         r = form.get((p['player_id'], p['gw']))
@@ -267,6 +267,10 @@ def oddities(read, ix):
             o['yellow'] += int(r['yellow_cards'])
             o['red'] += int(r['red_cards'])
             o['pens'] += [[int(p['player_id']), int(p['gw'])]] * int(r['penalties_missed'])
+            o['xg'] += float(r['expected_goals'])
+            o['goals'] += int(r['goals_scored'])
+            # two matches in one week cannot be told apart, so only single-match weeks count
+            o['baths'] += len(matches(r)) == 1 and int(r['starts']) == 1 and int(r['minutes']) < 60
     deadline = {g['gw']: when(g['deadline_utc']) for g in read('gameweeks')}
     for t in read('transfers'):
         left = (deadline[t['gw']] - when(t['time_utc'])).total_seconds()
@@ -276,7 +280,47 @@ def oddities(read, ix):
     for o in out:
         if o['late']:
             o['late'][0] = int(o['late'][0] // 60)
+        o['xg'] = round(o['xg'], 2)
     return out
+
+
+matches = lambda r: re.findall(r'\d+', r['fixture_ids'])
+
+
+def bottom_club(read, upto):
+    """The club last in the Premier League after gameweek `upto`: on points, then goal difference, then goals scored."""
+    table = {}
+    for f in read('fixtures'):
+        if f['gw'] and int(f['gw']) <= upto and f['finished'] == 'True':
+            h, a = int(f['home_score']), int(f['away_score'])
+            for club, x, y in ((f['home'], h, a), (f['away'], a, h)):
+                t = table.setdefault(club, [0, 0, 0])
+                t[0] += 3 * (x > y) + (x == y)
+                t[1] += x - y
+                t[2] += x
+    return min(table, key=lambda c: (table[c], c)) if table else None
+
+
+def club_points(read, ix):
+    """Points each team counted from Man City players and from the bottom club's, as {club: [{player: points} for each team]}.
+
+    Players change clubs, and the feed lists only the current one, so the club comes from the match they played in.
+    """
+    picks = read('picks')
+    end = bottom_club(read, max(int(p['gw']) for p in picks))
+    out = {c: [{} for _ in ix] for c in dict.fromkeys(['MCI', end]) if c}
+    sides = {f['fixture_id']: (f['home'], f['away']) for f in read('fixtures')}
+    form = {(r['player_id'], r['gw']): r for r in read('player_gameweeks')}
+    for p in picks:
+        r = form.get((p['player_id'], p['gw']))
+        if not r or not int(p['multiplier']) or not matches(r):
+            continue
+        # "COV (H)" means at home to Coventry; nobody can move clubs between two matches of the same gameweek
+        club = sides[matches(r)[0]]['(H)' not in r['opponent'].split(')')[0] + ')']
+        if club in out:
+            mine = out[club][ix[p['entry_id']]]
+            mine[p['player_id']] = mine.get(p['player_id'], 0) + int(r['total_points']) * int(p['multiplier'])
+    return {'bottom': end, 'points': out}
 
 
 def subs_problems(read):

@@ -1,12 +1,12 @@
-import { D, h, head, sec, club, pl, need, sum, mean, top, low, desc, group, list, neat, sign, plural, some, dec, money, teamWeek, gwLink, pairHref, int } from '../lib.js';
+import { D, h, head, sec, club, mgr, pl, need, sum, mean, top, low, desc, group, list, neat, sign, plural, some, dec, money, teamWeek, gwLink, pairHref, int } from '../lib.js';
 import { valueIn } from './transfers.js';
 import { prize } from '../prizes.js';
 
 const SHELVES = [
   ['Silverware', null, 'champion cup armband medal house lifebelt padlock cannon'],
   ['Best by position', 'Average points for each player who counted, before any captain’s doubling.', 'glove wall gears net'],
-  ['The odd shelf', 'Nobody set out to win these.', 'tiles candlestick blocks signpost book bouquet worm owl clock'],
-  ['Regrets', null, 'dented bench brokenband button crystal coaster cards rowz piggy spoon'],
+  ['The odd shelf', 'Nobody set out to win these.', 'gavel upturned tiles candlestick sheep blocks signpost book bouquet worm owl clock'],
+  ['Regrets', null, 'dented bench brokenband barn bath button crystal coaster cards rowz piggy spoon'],
 ];
 const SHELF = Object.fromEntries(SHELVES.flatMap(([, , models], i) => models.split(' ').map(m => [m, i])));
 
@@ -24,7 +24,7 @@ const prime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) i
 
 /** Works out every award. Each one names its trophy, its winners and why. */
 export async function awards() {
-  const [{ transfers, spells }, squads, { odd, habits }] = await Promise.all([need('moves'), need('squads'), need('extras')]);
+  const [{ transfers, spells }, squads, { odd, habits, clubs: byClub }] = await Promise.all([need('moves'), need('squads'), need('extras')]);
   // Teams that have made no transfers sit out any award that doing nothing would win.
   const busy = D.managers.filter(m => !m.idle), inPlay = m => !D.managers[m].idle, W = D.weekly.filter(r => inPlay(r.m)), n = D.gws.length;
   const plain = transfers.filter(t => valueIn(t, 'netHeld') != null), val = t => valueIn(t, 'netHeld');
@@ -81,6 +81,18 @@ export async function awards() {
   }
   const clue = from(p => surname(D.p[p]).split(/[^a-z]+/).some(w => CLUEDO.has(w)));
   if (clue[0]?.v > 0) { const w = clue.filter(x => x.v === clue[0].v); give('candlestick', 'The Cluedo award', w.map(x => x.m), [`${plural(clue[0].v, 'point')} from players who share a name with a suspect, weapon or room: `, some(w[0].who, x => [pl(x.p), ` ${x.v}`], 4), '.']); }
+  // ---------- points by club, for matches played while the player was there ----------
+  const haul = c => desc((byClub.points[c] || []).map((o, m) => ({ m, v: sum(Object.values(o)), who: desc(Object.entries(o).map(([p, v]) => ({ p: +p, v })), x => x.v) })), x => x.v);
+  const clubAward = (model, title, c, body) => { const a = haul(c); if (a[0]?.v > 0) { const w = a.filter(x => x.v === a[0].v); give(model, title, w.map(x => x.m), body(`${plural(a[0].v, 'point')} from ${D.clubs[c]} players`, w.length < 2 && (w[0].who.length < 2 ? ['. Every one of them came from ', pl(w[0].who[0].p), '.'] : ['. The biggest share: ', pl(w[0].who[0].p), `, with ${w[0].who[0].v}.`]))); } };
+  clubAward('gavel', '115 charges', 'MCI', (n, who) => [n, ', all at risk if the charges end with the club blasted into footballing obscurity', who || '.']);
+  if (byClub.bottom) clubAward('upturned', 'Mr Topsy Turvy', byClub.bottom, (n, who) => [n, `, who are bottom of the Premier League after gameweek ${D.last}`, who || '.']);
+  // how many of its 15 players a squad shares with each of the others, averaged over the season
+  const sets = Object.values(squads.gws).map(ms => Object.entries(ms).map(([m, rows]) => ({ m: +m, has: new Set(rows.map(r => r.p)) })));
+  const shared = m => mean(sets.flatMap(w => { const me = w.find(x => x.m === m.i); return me ? w.filter(x => x !== me).map(x => [...x.has].filter(p => me.has.has(p)).length) : []; }), x => x);
+  const flock = top(D.managers, m => +shared(m).toFixed(2)), stray = low(D.managers, m => +shared(m).toFixed(2));
+  // the team everyone resembles is leading them if it is top of the table, and following them if not
+  const leads = flock.some(m => first.some(r => r.m === m.i));
+  give('sheep', leads ? 'Leader of the flock' : 'Follow the flock', flock, [`${dec(shared(flock[0]))} of their 15 players are also in any given rival’s squad, on average${leads ? ', and they are top of the table, so the rest must be copying' : ''}. The most original squad is `, some(stray, m => mgr(m)), `, on ${dec(shared(stray[0]))}.`]);
   const primes = m => m.weeks.filter(r => prime(r.net)), pr = top(D.managers, m => primes(m).length);
   if (primes(pr[0]).length) give('blocks', 'Prime time', pr, `${plural(primes(pr[0]).length, 'gameweek score')} that ${primes(pr[0]).length === 1 ? 'was a prime number' : 'were prime numbers'}${pr.length > 1 ? ' each' : [': ', ...list(primes(pr[0]).map(r => r.net))].join('')}.`);
   const clubs = Object.keys(D.clubs), seen = D.managers.map(m => new Set(picks.filter(r => r.m === m.i).map(r => D.p[r.p].club))), tour = top(D.managers, m => seen[m.i].size), missing = clubs.filter(c => !seen[tour[0].i].has(c));
@@ -100,6 +112,10 @@ export async function awards() {
   if (cost(dirty[0])) give('cards', 'The dirtiest team', dirty, `${plural(cost(dirty[0]), 'point')} lost to cards${dirty.length > 1 ? ' each' : `: ${odd[dirty[0].i].yellow} yellow and ${odd[dirty[0].i].red} red`}.`);
   const row = top(D.managers, m => odd[m.i].pens.length), pens = odd[row[0].i].pens;
   if (pens.length) give('rowz', 'Row Z', row, [`${plural(pens.length, 'penalty', 'penalties')} missed by players in the team${row.length > 1 ? ', each' : ''}`, row.length < 2 && [': ', some(pens, ([p, gw]) => [pl(p), ' in ', teamWeek(gw, row[0].i)])], '.']);
+  const waste = m => +(odd[m.i].xg - odd[m.i].goals).toFixed(2), wide = top(D.managers, waste);
+  if (waste(wide[0]) > 0) give('barn', 'Couldn’t hit a barn door', wide, [`${plural(odd[wide[0].i].goals, 'goal')} from chances that would usually bring ${dec(odd[wide[0].i].xg)}, going by expected goals. The biggest shortfall in the league.`]);
+  const baths = m => odd[m.i].baths, soap = top(D.managers, baths);
+  if (baths(soap[0])) give('bath', 'Early bath', soap, `${plural(baths(soap[0]), 'time')} a player started the match and was off again before the hour${soap.length > 1 ? ', each' : ''}. That usually means one point instead of two.`);
   // the one award for inactivity, given only to teams marked as fair game
   const idle = D.managers.filter(m => m.idle && m.joke);
   if (idle.length) { const r = top(idle, m => m.bank), m = r[0]; give('piggy', 'Savings account of the year', r, `${money(m.bank)} in the bank and ${plural(m.transfers, 'transfer')} in ${plural(m.n, 'gameweek')}. ${m.bank === Math.max(...D.managers.map(x => x.bank)) ? 'The most cash of any team.' : ''}`); }
