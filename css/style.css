@@ -285,3 +285,73 @@ footer p{border-top:3px solid var(--rule-strong);padding-top:.8rem}
 @media (min-width:900px){.gap{margin-top:0}.phone{display:none}.rows .team{grid-template-columns:2.4rem 1fr 12rem}}
 .block{margin-bottom:1.6rem}
 .solo .names{margin-top:.2rem}
+
+/* ---------- crests, trophies and the back page ---------- */
+.crest{flex:none;width:auto;aspect-ratio:200/240;display:block}
+.club{display:inline-flex;align-items:center;gap:.5rem;white-space:normal;line-height:1.15}
+.named{display:flex;align-items:center;gap:.5rem}
+.reads{display:flex;flex-wrap:wrap;gap:0 1.3rem;margin-top:.5rem}
+.splash{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem 2rem;align-items:start}
+.badge-big{justify-self:start;order:-1}
+.badge-big .crest{height:6.2rem!important}
+.duel .crest{height:3.6rem!important;margin-bottom:.35rem}
+.duel>div:last-child .crest{margin-left:auto}
+.prize{--size:7rem;background:none;border:0;padding:0;width:var(--size);height:var(--size);flex:none;display:block}
+.prize img{width:100%;height:100%;display:block;transition:transform .2s}
+.prize:hover img{transform:scale(1.06) rotate(-2deg)}
+.honours article{grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;align-items:center}
+.who{font:400 1.9rem/1 "League Gothic","Arial Narrow",sans-serif;margin:.1rem 0 .3rem}
+.who a{text-decoration:none;font-weight:400;white-space:normal}
+.honours .who{font-size:1.9rem}
+.roll li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--rule)}
+.pins{display:flex;flex-wrap:wrap}
+.pins .prize+.prize{margin-left:-2.2rem}
+.wide-pins .prize+.prize{margin-left:-1rem}
+.cabinet{display:grid;grid-template-columns:repeat(auto-fill,minmax(6rem,1fr));gap:.8rem .5rem}
+.cabinet li{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:.82rem;line-height:1.25;border-bottom:3px solid var(--rule-strong);padding-bottom:.45rem}
+.stake{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 1rem;align-items:center;align-content:start}
+.stake .full{grid-column:1/-1}
+.case{border:3px solid var(--ink);background:var(--paper);color:var(--ink);padding:1.1rem 1.2rem 1.2rem;width:min(34rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);text-align:center;overflow:auto}
+.case::backdrop{background:rgb(20 8 12/.72)}
+.case h2{margin:0;font-size:1.5rem;color:var(--muted)}
+.case .note{margin:.2rem auto .7rem}
+.spin{position:relative;width:min(100%,58dvh);aspect-ratio:1;margin-inline:auto}
+.spin img,.spin canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.spin canvas{opacity:0;cursor:grab;touch-action:none}
+.spin canvas.ready{opacity:1}
+.spin canvas:active{cursor:grabbing}
+.shut,.press{background:none;border:1.5px solid var(--ink);min-height:2.75rem;padding:.3rem 1.1rem;font-weight:600}
+.shut:hover,.press:hover{background:var(--wash)}
+.press.main{background:var(--ink);color:var(--paper)}
+.press:disabled{opacity:.5}
+.presses{display:flex;flex-wrap:wrap;gap:.6rem}
+.poster img{display:block;width:100%;max-width:26rem;height:auto;border:1px solid var(--rule)}
+.stories{columns:1;border-top:3px solid var(--rule-strong)}
+.stories article{padding:.75rem 0;border-bottom:1px solid var(--rule);break-inside:avoid}
+.stories h2{text-transform:uppercase;font-size:2.1rem}
+.seasons td,.places td{font:400 1.1rem/1 "League Gothic","Arial Narrow",sans-serif;height:2.1rem}
+.seasons tbody th{font-size:1rem}
+.won{background:#f2b21c;color:#241316}.lost{background:#8a5426;color:#fff3e6}
+.places{min-width:20rem}
+.gap-s{margin-top:.5rem}
+.rows .team{grid-template-columns:2.4rem 1fr 6rem}
+@media (max-width:899px){.places tbody th a{min-height:2.1rem}}
+@media (min-width:900px){
+  .splash{grid-template-columns:minmax(0,1fr) auto}
+  .badge-big{order:0;justify-self:end}
+  .badge-big .crest{height:13rem!important}
+  .duel .crest{height:6rem!important}
+  .prize{--size:9rem}
+  .roll{columns:2;column-gap:2.5rem;column-rule:1px solid var(--rule)}.roll li{break-inside:avoid}
+  .stories{columns:3;column-gap:2.5rem;column-rule:1px solid var(--rule)}
+  .rows .team{grid-template-columns:3rem 1fr 12rem}
+  .places thead td{width:12rem}
+  .places tbody th a{flex-direction:row;justify-content:flex-start;padding-left:.6rem;gap:.5rem}
+}
+.club{vertical-align:middle}
+.rows .top:has(.club){align-items:center}
+.who .club{gap:.4rem;vertical-align:-.3em}
+.loud h1{text-transform:uppercase;font-size:clamp(3.2rem,16.5vw,8.5rem);line-height:.86;max-width:none}
+@media (max-width:359px){.league .crest{display:none}}
+.duel .mgr .key{display:none}
+.seasons tbody th{vertical-align:middle}

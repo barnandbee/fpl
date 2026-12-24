@@ -7,13 +7,18 @@ const SECTIONS = [
   ['race', 'Race', 'Season race', 'Rank and points by week'],
   ['gw', 'Weeks', 'Gameweeks', 'Every score and line-up'],
   ['managers', 'Teams', 'Managers', 'A page for each team'],
+  ['report', 'Report', 'Weekly report', 'The back page'],
+  ['odds', 'Title odds', 'Title odds', 'Prizes and the forfeit'],
+  ['months', 'Months', 'Manager of the month', 'A winner for each month'],
   ['h2h', 'Head to head', 'Head to head', 'Who beats whom'],
   ['transfers', 'Transfers', 'Transfers', 'Best and worst moves'],
   ['value', 'Value', 'Value', 'Money well and badly spent'],
   ['captains', 'Captains and chips', 'Captains and chips', 'Armbands and one-offs'],
   ['missed', 'What might have been', 'What might have been', 'Points left behind'],
+  ['luck', 'Luck', 'Luck and what ifs', 'Fortune, and meddling'],
   ['ownership', 'Ownership', 'Ownership', 'Who owns whom'],
-  ['awards', 'Awards', 'Awards', 'Honours, of a kind'],
+  ['awards', 'Awards', 'Awards', 'The trophy cabinet'],
+  ['history', 'All-time', 'All-time records', 'Titles and wooden spoons'],
 ];
 const VIEW = { '': 'overview', gw: 'gameweek', manager: 'managers', player: 'player' };
 const HOME = { manager: 'managers', player: 'ownership' };

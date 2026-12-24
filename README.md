@@ -1,7 +1,7 @@
 # Banter League
 
-A static site for a ten-team Fantasy Premier League mini-league: table, line-ups, head to head, transfers and awards.
-Plain HTML, CSS and JavaScript, with no framework and nothing to compile.
+A static site for a ten-team Fantasy Premier League mini-league: table, line-ups, head to head, transfers, awards, title odds and a weekly report.
+Plain HTML, CSS and JavaScript, with no framework and nothing to compile. The one library is three.js, for the 3D trophies.
 
 ## Weekly update (Windows)
 
@@ -38,14 +38,18 @@ This repository is public and shows team names only.
 | Path | What it does |
 |---|---|
 | `index.html`, `css/`, `js/`, `fonts/` | The site |
+| `crests/` | One crest per team, named after its page address. A team without one gets a plain shield |
+| `trophies/`, `js/trophies.js` | Trophy pictures, and the 3D models they were made from |
+| `vendor/` | The parts of three.js the 3D trophies need, loaded only when one is tapped |
 | `data/` | JSON the site reads, written by the update |
 | `scripts/update.py` | Runs the steps below in order |
 | `scripts/fetch_fpl.py` | Downloads the league |
 | `scripts/check_structure.py` | Checks the download's key names; prints no values |
 | `scripts/build_csvs.py` | Turns the download into CSVs |
 | `scripts/build_site.py` | Turns the CSVs into `data/` |
+| `scripts/extras.py` | What-if tables, luck and title odds |
 | `scripts/check.py` | Data and privacy checks |
 
 To look at the site locally, run `py -m http.server` in this folder and open http://localhost:8000.
 
-Fonts are League Gothic and Archivo, under the SIL Open Font Licence. Not connected to the Premier League or FPL.
+Fonts are League Gothic and Archivo, under the SIL Open Font Licence. three.js is under the MIT Licence. Not connected to the Premier League or FPL.

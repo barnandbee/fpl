@@ -1,4 +1,4 @@
-import { D, h, head, sec, mgr, cls, gwLink, pl, need, bySlug, top, desc, sum, sign, plural, some, pairHref, dec, group, tableOf, asTable, POS } from '../lib.js';
+import { D, h, head, sec, mgr, crest, cls, gwLink, pl, need, bySlug, top, desc, sum, sign, plural, some, pairHref, dec, group, tableOf, asTable, POS } from '../lib.js';
 import { columns } from '../charts.js';
 
 const rec = (a, b) => D.h2h.find(r => r.a === a.i && r.b === b.i);
@@ -38,7 +38,7 @@ async function pair(a, b) {
   const biggest = (g, w, l) => g[0] && (g[0].v !== 0) ? h('li', {}, h('span', { class: 'big num' }, Math.abs(g[0].v)), h('div', {}, h('h3', {}, `Biggest ${w.name} win`), some(g, x => [gwLink(x.gw), ` (${w === a ? x.x.net : x.y.net}–${w === a ? x.y.net : x.x.net})`]))) : null;
   return [
     head([h('a', { href: '#/h2h' }, 'Head to head')], verdict, null),
-    h('div', { class: 'duel' }, h('div', {}, mgr(a)), h('div', { class: 'score' }, `${r.won}–${r.lost}`, h('small', {}, `${plural(r.drawn, 'draw')}`)), h('div', {}, mgr(b))),
+    h('div', { class: 'duel' }, h('div', {}, crest(a, 72), mgr(a)), h('div', { class: 'score' }, `${r.won}–${r.lost}`, h('small', {}, `${plural(r.drawn, 'draw')}`)), h('div', {}, crest(b, 72), mgr(b))),
     h('div', { class: 'stepper two' }, pick(a, b, true), pick(b, a, false)),
     sec('Week by week', `Winning margin. Up is a ${a.name} win, down is a ${b.name} win.`,
       columns({ label: `Margin between ${a.name} and ${b.name}`, items: games, height: 210, tone: false, m: null, tip: g => [h('span', { class: 't' }, `Gameweek ${g.gw}`), g.v == null ? `Only one of them was in the league` : [h('span', { class: 'row' }, h('i', { class: cls(a) }), h('b', {}, g.x.net), a.name), h('span', { class: 'row' }, h('i', { class: cls(b) }), h('b', {}, g.y.net), b.name)], h('a', { href: `#/gw/${g.gw}` }, 'Open this week')], pair: [a, b] }),

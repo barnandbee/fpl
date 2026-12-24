@@ -1,4 +1,4 @@
-import { D, h, s, add, head, sec, mgr, cls, gwLink, pl, chip, need, week, row, bySlug, top, low, desc, some, plural, int, sign, figs, CHIP, neat } from '../lib.js';
+import { D, h, s, add, head, sec, mgr, crest, cls, gwLink, pl, chip, need, week, row, bySlug, top, low, desc, some, plural, int, sign, figs, CHIP, neat } from '../lib.js';
 import { bars } from '../charts.js';
 
 function stepper(gw, team) {
@@ -16,8 +16,9 @@ function overview(gw) {
     head(`Gameweek ${gw}`, win.length > 2 ? `${win.length} teams tie on ${win[0].net}` : `${names.join(' and ')} ${win.length > 1 ? 'share it' : 'win it'} with ${win[0].net}`,
       [some(lose, r => mgr(r.m)), ` finished last on ${lose[0].net}. The FPL average was ${w.average}, and ${beat} of ${rows.length} teams beat it.`]),
     stepper(gw),
+    h('p', { class: 'reads' }, h('a', { class: 'go', href: `#/report/${gw}` }, 'Read the back page')),
     sec('Scores', 'After hits. Tap a team to see its line-up.', bars(rows.map(r => ({
-      m: r.m, v: r.net, label: [h('a', { class: 'mgr', href: `#/gw/${gw}/${D.managers[r.m].slug}` }, h('span', { class: `key ${cls(r.m)}` }), h('span', {}, D.managers[r.m].name)), ' ', chip(r.chip)],
+      m: r.m, v: r.net, label: [h('a', { class: 'mgr club', href: `#/gw/${gw}/${D.managers[r.m].slug}` }, crest(r.m, 26), h('span', {}, D.managers[r.m].name)), ' ', chip(r.chip)],
       sub: [`Captain `, pl(r.scapId ?? r.capId), ` ${r.capTotal}`, r.scapId !== r.capId && [' (', pl(r.capId), ' did not play)'], `. Bench ${r.bench}.`, r.hit > 0 && ` Hit −${r.hit}.`],
     }))), missing.length > 0 && h('p', { class: 'note' }, some(missing, m => m.name), missing.length > 1 ? ' had not joined yet.' : ' had not joined yet.')),
     sec('Captains this week', null, captains(rows)),

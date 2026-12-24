@@ -1,6 +1,9 @@
-import { D, h, head, sec, mgr, cls, gwLink, teamWeek, pl, need, bySlug, sum, mean, top, low, desc, asc, group, some, list, int, dec, sign, neat, money, plural, nth, figs, tableOf, asTable, short, chip, pairHref, week, POS } from '../lib.js';
+import { D, h, head, sec, mgr, crest, cls, months, seasons, gwLink, teamWeek, pl, need, bySlug, sum, mean, top, low, desc, asc, group, some, list, int, dec, sign, neat, money, plural, nth, figs, tableOf, asTable, short, chip, pairHref, week, POS } from '../lib.js';
 import { lines, columns, bars } from '../charts.js';
 import { moveItem, valueIn } from './transfers.js';
+import { awards } from './awards.js';
+import { career } from './history.js';
+import { prize } from '../prizes.js';
 
 const leagueMean = (g, f) => mean(week(g), f);
 
@@ -9,7 +12,7 @@ function index() {
   return [
     head('Managers', `${hot[0].name} have the best form`, [`They averaged ${dec(mean(last5(hot[0]), r => r.net))} over the last five gameweeks. Pick a team for its full season.`]),
     sec('All ten teams'.replace('ten', D.managers.length === 10 ? 'ten' : D.managers.length), 'Bars show the last five weekly scores.', h('ul', { class: 'rows' }, D.managers.map(m => h('li', {}, h('a', { href: `#/manager/${m.slug}`, class: `team ${cls(m)}` },
-      h('span', { class: 'big' }, m.rank), h('span', {}, h('b', {}, m.name), h('span', { class: 'sub' }, `${int(m.points)} points, ${dec(mean(m.weeks, r => r.net))} a week`)),
+      crest(m, 44), h('span', {}, h('b', {}, m.name), h('span', { class: 'sub' }, `${nth(m.rank)}, ${int(m.points)} points, ${dec(mean(m.weeks, r => r.net))} a week`)),
       h('span', { class: 'spark', 'aria-label': `Last five scores: ${last5(m).map(r => r.net).join(', ')}`, role: 'img' }, last5(m).map(r => h('i', { style: { height: `${r.net / hi * 100}%` } }))))))))
   ];
 }
@@ -18,7 +21,7 @@ export default async function ({ args, name }) {
   if (name === 'managers') return index();
   const m = bySlug(args[0]);
   if (!m) throw new Error('There is no team with that name.');
-  const [moves, squads] = await Promise.all([need('moves'), need('squads')]);
+  const [moves, squads, won] = await Promise.all([need('moves'), need('squads'), awards()]);
   const W = m.weeks, avg = mean(W, r => r.net), others = D.managers.filter(x => x !== m), active = D.gws.filter(g => g >= W[0].gw);
   const best = top(W, r => r.net), worst = low(W, r => r.net), late = m.start > D.gws[0];
 
@@ -45,13 +48,17 @@ export default async function ({ args, name }) {
   const good = desc(plain, t => valueIn(t, 'netHeld')).slice(0, 3).filter(t => valueIn(t, 'netHeld') > 0), bad = asc(plain, t => valueIn(t, 'netHeld')).slice(0, 3).filter(t => valueIn(t, 'netHeld') < 0);
   const recs = D.h2h.filter(r => r.a === m.i), prey = top(recs, r => r.won / r.played)[0], bogey = top(recs, r => r.lost / r.played)[0];
   const past = [...m.past].reverse(), peak = m.past.length ? low(m.past, x => x[2])[0] : null;
+  // the trophy cabinet
+  const past7 = career(m), held = [...won.filter(a => a.winners.includes(m)).map(a => [a.model, a.title]), ...months().filter(x => x.done && x.win.includes(m)).map(x => ['rosette', x.name]), ...past7.titles.map(x => ['champion', `${x.season} title`]), ...past7.spoons.map(x => ['spoon', x.season])];
+  const place = Object.fromEntries(past7.r.map(x => [x.season, `${nth(x.pos)} of ${x.n}`]));
   const v0 = W[0].value, v1 = W.at(-1).value;
 
   return [
-    head('Manager', `${m.name}: ${nth(m.rank)} on ${int(m.points)}`, [
+    h('div', { class: 'splash' }, h('div', {}, head('Manager', `${m.name}: ${nth(m.rank)} on ${int(m.points)}`, [
       `${plural(m.n, 'gameweek')}, ${dec(avg)} a week. `, late && [`Joined in `, gwLink(m.start), `, so use the weekly average to compare. `],
-      `Averaged ${dec(form)} over the last ${last5.length}, ${Math.abs(diff) < .05 ? 'level with' : `${dec(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'}`} their season rate.`]),
+      `Averaged ${dec(form)} over the last ${last5.length}, ${Math.abs(diff) < .05 ? 'level with' : `${dec(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'}`} their season rate.`])), h('div', { class: 'badge-big' }, crest(m, 150))),
     figs([['World rank', short(m.overall)], ['Weeks won', m.won, m.last ? `${m.last} last` : 'never last'], ['Weeks top', m.top], ['Transfers', m.transfers, m.hits ? `−${m.hits} in hits` : 'no hits'], ['Team value', money(m.value), `${money(m.bank)} in the bank`], ['Bench points', m.bench, `${dec(m.bench / m.n)} a week`]]),
+    sec('Trophy cabinet', held.length ? 'Awards held now, months won, and titles and wooden spoons from past seasons.' : 'Bare, for now.', held.length > 0 && h('ul', { class: 'cabinet' }, held.map(([k, t]) => h('li', {}, prize(k, m, t, 6), h('span', {}, t))))),
     h('div', { class: 'cols two' },
       sec('Form', `Weekly score against the league average that week. Above it in ${above} of ${m.n}.`,
         columns({ label: 'Weekly score against the league average', items: vs, tone: true, fmt: neat0, tip: d => d.r ? [h('span', { class: 't' }, `Gameweek ${d.gw}`), h('span', { class: 'row' }, h('b', {}, d.r.net), 'points'), h('span', { class: 'row' }, h('b', {}, sign(d.v, 1)), 'v league average'), h('a', { href: `#/gw/${d.gw}/${m.slug}` }, 'Open line-up')] : [h('span', { class: 't' }, `Gameweek ${d.gw}`), 'Not in the league yet'] }),
@@ -75,7 +82,7 @@ export default async function ({ args, name }) {
       sec('Against the others', [`Best record: `, h('a', { href: pairHref(m, prey.b) }, `${prey.won}–${prey.drawn}–${prey.lost} v ${D.managers[prey.b].name}`), '. Worst: ', h('a', { href: pairHref(m, bogey.b) }, `${bogey.won}–${bogey.drawn}–${bogey.lost} v ${D.managers[bogey.b].name}`), '.'],
         tableOf([{ t: 'Opponent' }, { t: 'W–D–L', c: 'r' }, { t: 'Points', c: 'r' }], recs.map(r => [mgr(r.b), h('a', { href: pairHref(m, r.b) }, `${r.won}–${r.drawn}–${r.lost}`), sign(r.diff)])))),
     sec('Past seasons', peak ? `${plural(m.past.length, 'season')} before this one. Best finish: ${int(peak[2])} in ${peak[0]}.` : 'This is their first season.',
-      peak && tableOf([{ t: 'Season' }, { t: 'Points', c: 'r' }, { t: 'World rank', c: 'r' }], past.map(([y, p, r]) => [y, int(p), r === peak[2] ? h('b', {}, int(r)) : int(r)]))),
+      peak && tableOf([{ t: 'Season' }, { t: 'In this league' }, { t: 'Points', c: 'r' }, { t: 'World rank', c: 'r' }], past.map(([y, p, r]) => [y, place[y] || h('span', { class: 'muted' }, '–'), int(p), r === peak[2] ? h('b', {}, int(r)) : int(r)]))),
     sec('Other teams', null, h('p', { class: 'names spaced' }, others.map(x => mgr(x)))),
   ];
 }

@@ -1,4 +1,4 @@
-import { D, h, head, sec, mgr, gwLink, teamWeek, pl, int, sign, plural, week, top, low, desc, some, tableOf, need, mean, dec, cls, chip, pairHref, nth } from '../lib.js';
+import { D, h, head, sec, mgr, club, gwLink, teamWeek, pl, int, sign, plural, week, top, low, desc, some, tableOf, need, mean, dec, cls, chip, pairHref, nth } from '../lib.js';
 
 export function movement(n) {
   if (n == null) return h('span', { class: 'mv muted' }, 'new');
@@ -26,7 +26,7 @@ export default async function () {
 
   const rows = byRank.map(r => {
     const m = D.managers[r.m];
-    return h('tr', {}, h('td', { class: 'pos big' }, r.rank), h('td', {}, mgr(m), ' ', movement(r.move)),
+    return h('tr', {}, h('td', { class: 'pos big' }, r.rank), h('td', {}, h('div', { class: 'named' }, club(m), movement(r.move))),
       h('td', { class: 'r' }, teamWeek(D.last, m, r.net), r.chip && h('span', { class: 'wide small muted' }, ` ${''}`)),
       h('td', { class: 'r wide' }, dec(mean(m.weeks, w => w.net))), h('td', { class: 'r wide' }, dec(mean(m.weeks.slice(-5), w => w.net))), h('td', { class: 'r wide' }, m.won), h('td', { class: 'r wide' }, int(m.overall)),
       h('td', { class: 'r muted' }, r.gap ? `−${r.gap}` : 'Leader'), h('td', { class: 'r big' }, int(r.total)));
@@ -45,6 +45,7 @@ export default async function () {
 
   return [
     head(`Gameweek ${D.last} report`, headline(), stand),
+    h('p', { class: 'reads' }, h('a', { class: 'go', href: '#/report' }, `Gameweek ${D.last} back page`), h('a', { class: 'go', href: '#/odds' }, 'Title odds'), h('a', { class: 'go', href: '#/awards' }, 'The trophy cabinet')),
     h('div', { class: 'cols lead' },
       sec('The table', null, league, late.length > 0 && h('p', { class: 'note' }, late.map(m => `${m.name} joined in gameweek ${m.start}, so their total covers ${plural(m.n, 'week')}. `), h('span', { class: 'small' }, 'Arrows show places gained or lost since last week.'))),
       sec('Records', 'Weekly scores are after transfer hits.', h('ul', { class: 'briefs' },
