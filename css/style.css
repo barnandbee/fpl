@@ -350,9 +350,10 @@ footer p{border-top:3px solid var(--rule-strong);padding-top:.8rem}
 }
 .club{vertical-align:middle}
 .rows .top:has(.club){align-items:center}
-.who .club{gap:.4rem;vertical-align:-.3em}
+.who .club{display:inline;vertical-align:baseline}
+.who .club .crest{display:inline-block;vertical-align:-.28em;margin-right:.4rem}
 .loud h1{text-transform:uppercase;font-size:clamp(3.2rem,16.5vw,8.5rem);line-height:.86;max-width:none}
-@media (max-width:359px){.league .crest{display:none}}
+@media (max-width:359px){td .crest{display:none}}
 .duel .mgr .key{display:none}
 .seasons tbody th{vertical-align:middle}
 .by{font:600 .72rem/1 "Archivo",system-ui,sans-serif;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
