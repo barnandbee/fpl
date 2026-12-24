@@ -7,6 +7,8 @@ import csv, json, re, subprocess, sys, unicodedata
 from collections import Counter
 from pathlib import Path
 
+import extras
+
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / 'private'
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}', re.I)
@@ -42,6 +44,7 @@ def data_problems(src, site=None):
             bad.append(f'Head to head does not mirror: {team[a]} v {team[b]}')
     if len(h) != len(managers) * (len(managers) - 1):
         bad.append(f'Head to head has {len(h)} records for {len(managers)} teams')
+    bad += extras.subs_problems(lambda n: read(src, n))
     if site:
         core = json.loads((Path(site) / 'core.json').read_text(encoding='utf-8'))
         c = core['weekly']['cols']
@@ -76,6 +79,19 @@ def secrets():
     return out
 
 
+def beside_pixels(blob):
+    """A WebP picture without its compressed pixels, where random bytes can look like an address. Metadata stays in."""
+    out, i = b'', 12
+    if blob[:4] != b'RIFF' or blob[8:12] != b'WEBP':
+        return blob
+    while i + 8 <= len(blob):
+        n = int.from_bytes(blob[i + 4:i + 8], 'little')
+        if blob[i:i + 4] not in (b'VP8 ', b'VP8L', b'ALPH'):
+            out += blob[i:i + 8 + n]
+        i += 8 + n + n % 2
+    return out + blob[i:]
+
+
 def scan(blob, where, pats):
     bad = []
     text = blob.decode('utf-8', 'ignore')
@@ -87,7 +103,7 @@ def scan(blob, where, pats):
         if any(p.search(t) for t in texts):
             bad.append(f'{where}: contains {label}')
     if not where.endswith('.woff2'):
-        for e in EMAIL.findall(text):
+        for e in EMAIL.findall(beside_pixels(blob).decode('utf-8', 'ignore')):
             if not SAFE_EMAIL.match(e):
                 bad.append(f'{where}: contains an email address')
                 break

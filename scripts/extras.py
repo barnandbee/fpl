@@ -1,0 +1,222 @@
+"""What-if tables, luck and title odds. Everything here is worked out from the CSVs.
+
+Written to data/extras.json by build_site.py.
+"""
+import math, random
+from collections import defaultdict
+
+GOAL = {'GKP': 10, 'DEF': 6, 'MID': 5, 'FWD': 4}      # FPL points per goal
+ASSIST = 3
+SHEET = {'GKP': 4, 'DEF': 4, 'MID': 1, 'FWD': 0}      # FPL points per clean sheet
+MIN_PLAY = {'GKP': 1, 'DEF': 3, 'MID': 2, 'FWD': 1}
+SIMS = 10000
+SIMS_PAST = 2000
+MIN_WEEKS = 4       # too little to go on before this
+
+
+def original_slots(team, subs):
+    """Undoes auto-subs, giving the order the manager actually picked."""
+    slot = {p['player_id']: int(p['squad_slot']) for p in team}
+    for s in reversed(subs):
+        a, b = s['player_in_id'], s['player_out_id']
+        slot[a], slot[b] = slot[b], slot[a]
+    return sorted(slot, key=slot.get)
+
+
+def auto_subs(order, pos, played):
+    """FPL's rules: bench in order, a legal formation, keeper only for keeper. Returns the eleven that count."""
+    xi, bench = list(order[:11]), list(order[11:])
+    for out in list(xi):
+        if played(out):
+            continue
+        for b in bench:
+            if not played(b) or (pos[out] == 'GKP') != (pos[b] == 'GKP'):
+                continue
+            new = [b if p == out else p for p in xi]
+            if all(sum(pos[p] == k for p in new) >= n for k, n in MIN_PLAY.items()):
+                xi = new
+                bench.remove(b)
+                break
+    return xi
+
+
+def frozen(order, cap, vice, pos, pts, mins, g):
+    """The score if this team had simply been left alone in gameweek g."""
+    xi = auto_subs(order, pos, lambda p: mins.get((p, g), 0) > 0)
+    arm = cap if mins.get((cap, g), 0) > 0 else vice
+    return sum(pts.get((p, g), 0) for p in xi) + (pts.get((arm, g), 0) if arm in xi else 0)
+
+
+def simulate(weeks, totals, left, n, seed):
+    """Plays the rest of the season n times.
+
+    Each run first re-draws which past weeks to trust, so a short season gives cautious odds. It then plays every
+    remaining week as a copy of one of those, keeping all teams' scores from the same week together, because
+    teams share players and rise and fall together. Returns each team's chance of each finishing position.
+    """
+    rnd = random.Random(seed)
+    k, seen = len(totals), len(weeks)
+    count = [[0.0] * k for _ in range(k)]
+    for _ in range(n):
+        trust = rnd.choices(weeks, k=seen)
+        end = totals[:]
+        for w in (rnd.choices(trust, k=left) if left else ()):
+            for i in range(k):
+                end[i] += w[i]
+        order = sorted(range(k), key=lambda i: -end[i])
+        a = 0
+        while a < k:                      # teams level on points share the positions between them
+            b = a
+            while b + 1 < k and end[order[b + 1]] == end[order[a]]:
+                b += 1
+            for i in order[a:b + 1]:
+                for r in range(a, b + 1):
+                    count[i][r] += 1 / (b - a + 1)
+            a = b + 1
+    return [[round(100 * x / n, 1) for x in row] for row in count]
+
+
+def steady(gaps, idle):
+    """How much of each team's average to believe. Part of any good run is luck, so averages are pulled towards the group.
+
+    The pull is measured, not chosen: it compares the spread between teams with the week-to-week noise within them.
+    Teams that make no transfers are their own group. Returns the points a week to add to each team.
+    """
+    mean = {t: sum(v) / len(v) for t, v in gaps.items()}
+    busy = [t for t in gaps if t not in idle]
+    if len(busy) < 3:
+        return dict.fromkeys(gaps, 0)
+    mid = sum(mean[t] for t in busy) / len(busy)
+    noise = sum(sum((x - mean[t]) ** 2 for x in gaps[t]) / (len(gaps[t]) - 1) / len(gaps[t]) for t in busy) / len(busy)
+    between = sum((mean[t] - mid) ** 2 for t in busy) / (len(busy) - 1)
+    keep = max(0, between - noise) / between if between else 0
+    out = {}
+    for g in (busy, [t for t in gaps if t in idle]):
+        for t in g:
+            c = sum(mean[x] for x in g) / len(g)
+            out[t] = (c - mean[t]) * (1 - keep)
+    return out
+
+
+def build(read, ix):
+    weekly, picks = read('manager_gameweeks'), read('picks')
+    gws = sorted({int(r['gw']) for r in weekly})
+    season = len(read('gameweeks'))
+    teams = list(ix)
+    row = {(r['entry_id'], int(r['gw'])): r for r in weekly}
+    squad = defaultdict(list)
+    for p in picks:
+        squad[p['entry_id'], int(p['gw'])].append(p)
+    subs = defaultdict(list)
+    for s in read('auto_subs'):
+        subs[s['entry_id'], int(s['gw'])].append(s)
+    pw = {(r['player_id'], int(r['gw'])): r for r in read('player_gameweeks')}
+    pts = {k: int(r['total_points']) for k, r in pw.items()}
+    mins = {k: int(r['minutes']) for k, r in pw.items()}
+    pos = {p['player_id']: p['position'] for p in read('players')}
+
+    # ---------- what if ----------
+    whatif = []
+    for t in teams:
+        mine = [g for g in gws if (t, g) in row]
+        first = squad[t, mine[0]]
+        order = original_slots(first, subs[t, mine[0]])
+        cap = next(p['player_id'] for p in first if p['is_captain'] == '1')
+        vice = next(p['player_id'] for p in first if p['is_vice_captain'] == '1')
+        bonus = lambda g: sum((int(p['multiplier']) - 1) * int(p['player_points']) for p in squad[t, g] if int(p['multiplier']) > 1)
+        still = [frozen(order, cap, vice, pos, pts, mins, g) for g in mine]
+        whatif.append({
+            'actual': sum(int(row[t, g]['net_points']) for g in mine),
+            'nohits': sum(int(row[t, g]['gross_points']) for g in mine),
+            'nocaptain': sum(int(row[t, g]['net_points']) - bonus(g) for g in mine),
+            'untouched': sum(still),
+        })
+
+    # ---------- luck: goals, assists and clean sheets against the chances behind them ----------
+    def parts(r):
+        k = pos[r['player_id']]
+        full = int(r['minutes']) >= 60
+        return {'goals': (int(r['goals_scored']) * GOAL[k], float(r['expected_goals'] or 0) * GOAL[k]),
+                'assists': (int(r['assists']) * ASSIST, float(r['expected_assists'] or 0) * ASSIST),
+                'sheets': (int(r['clean_sheets']) * SHEET[k], math.exp(-float(r['expected_goals_conceded'] or 0)) * SHEET[k] if full else 0)}
+    names = ('goals', 'assists', 'sheets')
+    real, due = dict.fromkeys(names, 0), dict.fromkeys(names, 0)
+    for (p, g), r in pw.items():
+        if p in pos and int(r['minutes']):
+            for n, (a, b) in parts(r).items():
+                real[n] += a; due[n] += b
+    scale = {n: real[n] / due[n] if due[n] else 1 for n in names}     # so an average Premier League player is on zero
+    luck, players = [], defaultdict(lambda: defaultdict(float))
+    for t in teams:
+        tot = dict.fromkeys(names, 0)
+        for (e, g), team in squad.items():
+            if e != t:
+                continue
+            for p in team:
+                m, r = int(p['multiplier']), pw.get((p['player_id'], g))
+                if m and r:
+                    for n, (a, b) in parts(r).items():
+                        d = m * (a - b * scale[n])
+                        tot[n] += d
+                        players[t][p['player_id']] += d
+        best = sorted(players[t].items(), key=lambda x: -x[1])
+        luck.append({**{n: round(v, 1) for n, v in tot.items()}, 'total': round(sum(tot.values()), 1),
+                     'most': [[int(p), round(v, 1)] for p, v in best[:2]], 'least': [[int(p), round(v, 1)] for p, v in best[:-3:-1]]})
+
+    # weeks won against weeks deserved: could this score have won in a typical week?
+    over = {(t, g): int(row[t, g]['vs_global_average']) for t, g in row}
+    for n, t in enumerate(teams):
+        deserved = 0
+        for g in gws:
+            if (t, g) not in row:
+                continue
+            chance = 1.0
+            for o in teams:
+                if o != t and (o, g) in row:
+                    theirs = [over[o, x] for x in gws if (o, x) in row]
+                    chance *= sum(1 if over[t, g] > v else .5 if over[t, g] == v else 0 for v in theirs) / len(theirs)
+            deserved += chance
+        luck[n]['deserved'] = round(deserved, 1)
+
+    # ---------- odds ----------
+    def odds(upto, n):
+        seen = [g for g in gws if g <= upto]
+        here = [t for t in teams if (t, upto) in row]
+        avg = {g: sum(int(row[t, g]['net_points']) for t in here if (t, g) in row) / sum((t, g) in row for t in here) for g in seen}
+        weeks = []
+        gap = {t: [int(row[t, g]['net_points']) - avg[g] for g in seen if (t, g) in row] for t in here}
+        for g in seen:          # a week before a team joined is filled with that team's usual gap to the average
+            weeks.append([int(row[t, g]['net_points']) if (t, g) in row else avg[g] + sum(gap[t]) / len(gap[t]) for t in here])
+        idle = {t for t in here if not any(int(row[t, g]['transfers']) or row[t, g]['chip'] for g in seen if (t, g) in row)}
+        shift = steady(gap, idle)
+        weeks = [[v + shift[t] for v, t in zip(w, here)] for w in weeks]
+        res = simulate(weeks, [int(row[t, upto]['total_points']) for t in here], season - upto, n, f'{upto}')
+        return {ix[t]: r for t, r in zip(here, res)}
+    now, past = None, []
+    if len(gws) >= MIN_WEEKS:
+        now = odds(gws[-1], SIMS)
+        for g in gws:
+            if g < MIN_WEEKS:
+                continue
+            o = now if g == gws[-1] else odds(g, SIMS_PAST)
+            k = len(o)
+            past.append([g, [[round(o[i][0], 1), round(sum(o[i][:3]), 1), round(o[i][k - 1], 1)] if i in o else None for i in range(len(teams))]])
+    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past}
+
+
+def subs_problems(read):
+    """Replays every real gameweek through auto_subs. If it matches FPL each time, the what-if table can be trusted."""
+    pos = {p['player_id']: p['position'] for p in read('players')}
+    mins = {(r['player_id'], r['gw']): int(r['minutes']) for r in read('player_gameweeks')}
+    squad, subs, bad = defaultdict(list), defaultdict(list), []
+    for p in read('picks'):
+        squad[p['entry_id'], p['gw'], p['team_name']].append(p)
+    for s in read('auto_subs'):
+        subs[s['entry_id'], s['gw']].append(s)
+    for (e, g, name), team in squad.items():
+        if team[0]['chip'] == 'bboost':
+            continue
+        xi = auto_subs(original_slots(team, subs[e, g]), pos, lambda p: mins.get((p, g), 0) > 0)
+        if set(xi) != {p['player_id'] for p in team if int(p['multiplier'])}:
+            bad.append(f'{name} GW{g}: auto-subs do not match FPL')
+    return bad

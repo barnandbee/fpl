@@ -7,6 +7,8 @@ import csv, hashlib, json, re, sys, unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import extras
+
 ROOT = Path(__file__).resolve().parent.parent
 
 # Editorial choice, not data: teams that may be teased for making no transfers.
@@ -118,9 +120,11 @@ def build(src, dest, old_core=None):
             'value': num(m['team_value']), 'bank': num(m['bank']), 'won': num(m['gws_won']), 'last': num(m['gws_last']),
             'top': num(m['gws_top_of_league']), 'bestWeek': num(m['best_gw_net']), 'worstWeek': num(m['worst_gw_net']),
             'joke': ids[m['entry_id']][0] in INACTIVITY_JOKE_OK, 'past': past[m['entry_id']],
+            'crest': (ROOT / 'crests' / f"{ids[m['entry_id']][0]}.svg").exists(),
         } for m in managers],
         'weeks': [{'gw': int(g['gw']), 'month': g['month'], 'average': num(g['global_average']), 'highest': num(g['global_highest']),
                    'league': num(g['league_average_net'])} for g in calendar if int(g['gw']) in gws],
+        'months': [[g['month'], int(g['gw'])] for g in calendar],
         'weekly': {'cols': list(cols), 'rows': rows},
         'h2h': {'cols': ['a', 'b', 'played', 'won', 'drawn', 'lost', 'pf', 'pa', 'diff', 'bigWin', 'bigLoss', 'shared'],
                 'rows': [[ix[r['entry_id']], ix[r['opponent_entry_id']]] + [num(r[k]) for k in (
@@ -187,6 +191,7 @@ def build(src, dest, old_core=None):
         'moves.json': {'transfers': {'cols': list(tcols), 'rows': trows}, 'spells': {'cols': list(scols), 'rows': srows},
                        'chips': {'cols': ['gw', 'm', 'chip', 'net', 'gwRank', 'gained'], 'rows': chips}},
         'players.json': {'cols': list(pcols), 'rows': prows, 'clubs': {c['club']: c['club_name'] for c in read('clubs')}},
+        'extras.json': extras.build(read, ix),
         'player-weeks.json': {'cols': ['gw', 'opp', 'pts', 'mins', 'goals', 'assists', 'cs', 'bonus', 'price'], 'rows': hist},
     }
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
