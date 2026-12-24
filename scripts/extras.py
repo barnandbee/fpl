@@ -203,7 +203,7 @@ def build(read, ix):
             o = now if g == gws[-1] else odds(g, SIMS_PAST)
             k = len(o)
             past.append([g, [[round(o[i][0], 1), round(sum(o[i][:3]), 1), round(o[i][k - 1], 1)] if i in o else None for i in range(len(teams))]])
-    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix), 'habits': habits(read, ix)}
+    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix), 'habits': habits(read, ix), 'events': events(read)}
 
 
 when = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00'))
@@ -240,6 +240,15 @@ def habits(read, ix):
             days[uk(at).weekday()] += 1
         out.append({'trips': len(mine), 'moves': n, 'lanes': lanes, 'days': days, 'night': sum(uk(at).hour < 6 for _, at in mine), 'typical': round(median(left)) if left else None})
     return out
+
+
+def events(read):
+    """Red cards, own goals and missed penalties by players whose points counted for someone: {gameweek: [[player, what]]}."""
+    used, out = {(p['gw'], p['player_id']) for p in read('picks') if int(p['multiplier'])}, defaultdict(list)
+    for r in read('player_gameweeks'):
+        if (r['gw'], r['player_id']) in used:
+            out[int(r['gw'])] += [[int(r['player_id']), what] for what, col in (('red', 'red_cards'), ('og', 'own_goals'), ('pen', 'penalties_missed')) if int(r[col])]
+    return {g: sorted(out[g]) for g in sorted(out)}
 
 
 def oddities(read, ix):
