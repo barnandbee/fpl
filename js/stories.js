@@ -141,6 +141,9 @@ const HUGE = 45;
 const pages = [];
 
 /** One week's page. Pages are made in order from the first week, so each knows what has led before and which puns are used up. */
+/** Who files the back page. Made up, as is the paper. */
+export const HACK = { name: 'Minty J. Beveree', job: 'Chief Banter League Correspondent', paper: 'The Pathletic', face: 'press/minty.svg' };
+
 export async function edition(gw) {
   const [squads, extras, moves] = await Promise.all([need('squads'), need('extras'), need('moves')]), used = new Map();
   if (!pages.length) for (const g of D.gws) {

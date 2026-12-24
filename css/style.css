@@ -309,6 +309,23 @@ footer p{border-top:3px solid var(--rule-strong);padding-top:.8rem}
 .club{display:inline-flex;align-items:center;gap:.5rem;white-space:normal;line-height:1.15}
 .named{display:flex;align-items:center;gap:.5rem}
 .reads{display:flex;flex-wrap:wrap;gap:0 1.3rem;margin-top:.5rem}
+.scoop{display:block;background:var(--ink);color:var(--paper);text-decoration:none;padding:.8rem 1rem 1rem;margin-top:1.3rem}
+.scoop>*{display:block}
+.scoop .flag{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.82rem;border-bottom:1px solid currentColor;padding-bottom:.45rem}
+.scoop .flag span:first-child{font:400 1.45rem/1 "League Gothic","Arial Narrow",sans-serif}
+.scoop strong{font:400 clamp(3rem,15.5vw,7.5rem)/.88 "League Gothic","Arial Narrow",Impact,sans-serif;text-transform:uppercase;text-wrap:balance;margin:.7rem 0 .55rem;overflow-wrap:anywhere}
+.scoop .intro{max-width:60ch}
+.scoop .filed{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .8rem;margin-top:.9rem}
+.scoop .filed img{width:4rem;height:4rem}
+.scoop .filed>span:not(.press){flex:1 1 9rem}
+.scoop .filed small{display:block;font-size:.85rem}
+.scoop .press{display:flex;align-items:center;justify-content:center;flex:1 0 100%;background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:700;font-size:1.05rem}
+.scoop:hover .press{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
+.byline{display:flex;align-items:center;gap:.8rem;margin:1rem 0 1.2rem}
+.byline img{width:4.5rem;height:4.5rem;flex:none}
+.byline p{line-height:1.35}
+.byline .paper{white-space:nowrap;font-style:normal}
+.byline span{display:block;color:var(--muted);font-size:.88rem}
 .splash{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem 2rem;align-items:start}
 .badge-big{justify-self:start;order:-1}
 .badge-big .crest{height:6.2rem!important}
@@ -358,6 +375,8 @@ footer p{border-top:3px solid var(--rule-strong);padding-top:.8rem}
 @media (min-width:900px){
   .splash{grid-template-columns:minmax(0,1fr) auto}
   .badge-big{order:0;justify-self:end}
+  .scoop{padding:1rem 1.4rem 1.3rem}
+  .scoop .press{flex:0 0 auto;padding-inline:1.6rem;margin-left:auto}
   .badge-big .crest{height:13rem!important}
   .duel .crest{height:6rem!important}
   .prize{--size:9rem}

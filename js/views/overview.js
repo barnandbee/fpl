@@ -1,5 +1,6 @@
 import { D, h, head, sec, mgr, club, gwLink, teamWeek, pl, int, sign, plural, week, top, low, desc, some, tableOf, need, mean, dec, cls, chip, pairHref, nth } from '../lib.js';
 import { live } from '../live.js';
+import { edition, text, HACK } from '../stories.js';
 
 export function movement(n) {
   if (n == null) return h('span', { class: 'mv muted' }, 'new');
@@ -18,7 +19,7 @@ function headline() {
 
 export default async function () {
   const now = week(D.last), byRank = [...now].sort((a, b) => a.rank - b.rank);
-  const [squads, L] = await Promise.all([need('squads'), live()]), ahead = L && top(L.teams, t => t.net);
+  const [squads, L, { splash }] = await Promise.all([need('squads'), live(), edition(D.last)]), ahead = L && top(L.teams, t => t.net);
   const winners = top(now, r => r.net), lead = byRank[0], chasers = byRank.filter(r => r.rank === byRank.find(x => x.rank > 1)?.rank);
   const swing = D.last > D.gws[0] && chasers[0] ? (() => { const a = D.managers[lead.m].weeks.find(r => r.gw === D.last - 1), b = D.managers[chasers[0].m].weeks.find(r => r.gw === D.last - 1); return a && b ? a.total - b.total : null; })() : null;
 
@@ -45,9 +46,13 @@ export default async function () {
   const late = D.managers.filter(m => m.start > D.gws[0]);
 
   return [
-    head(`Gameweek ${D.last} report`, headline(), stand),
+    head(`After gameweek ${D.last}`, headline(), stand),
+    h('a', { class: 'scoop', href: `#/report/${D.last}` },
+      h('span', { class: 'flag' }, h('span', {}, HACK.paper), h('span', {}, `Gameweek ${D.last} report`)),
+      h('strong', {}, splash.title), h('span', { class: 'intro' }, text(splash.body)),
+      h('span', { class: 'filed' }, h('img', { src: HACK.face, alt: '', width: 64, height: 64 }), h('span', {}, 'By ', h('b', {}, HACK.name), h('small', {}, HACK.job)), h('span', { class: 'press' }, 'Read the full report'))),
     L && h('p', { class: 'asof' }, h('a', { class: 'go', href: '#/live' }, `Gameweek ${L.gw} so far`), ' ', L.matches.some(x => x[4] !== 'todo') ? `${some(ahead, t => t.m.name).flat(9).join('')} ${ahead.length > 1 ? 'are level' : 'lead'} on ${ahead[0].net}, with ${L.matches.filter(x => x[4] === 'done').length} of ${L.matches.length} matches finished.` : 'Line-ups are in.'),
-    h('p', { class: 'reads' }, h('a', { class: 'go', href: '#/report' }, `Gameweek ${D.last} back page`), h('a', { class: 'go', href: '#/odds' }, 'Title odds'), h('a', { class: 'go', href: '#/awards' }, 'The trophy cabinet')),
+    h('p', { class: 'reads' }, h('a', { class: 'go', href: '#/odds' }, 'Title odds'), h('a', { class: 'go', href: '#/awards' }, 'The trophy cabinet')),
     h('div', { class: 'cols lead' },
       sec('The table', null, league, late.length > 0 && h('p', { class: 'note' }, late.map(m => `${m.name} joined in gameweek ${m.start}, so their total covers ${plural(m.n, 'week')}. `), h('span', { class: 'small' }, 'Arrows show places gained or lost since last week.'))),
       sec('Records', 'Weekly scores are after transfer hits.', h('ul', { class: 'briefs' },
