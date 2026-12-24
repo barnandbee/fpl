@@ -186,6 +186,32 @@ export const MODELS = {
     g.add(box(.05, .26, .05, IRON(), 0, .84, 0, .015), ball(.075, IRON(), 0, 1.0, 0)); g.position.y = 1.33;
     return group(plinth(name), g);
   },
+  worm: ({ name }) => {
+    const m = GOLD(), red = gloss('#c8371f', .4), dark = gloss('#1f1216', .15), g = new T.Group();
+    // a robin, leaning back against a worm that has other ideas
+    const body = group(ball(.56, m, 0, 0, 0, 1.12, .95, .92), ball(.46, red, .2, .04, 0, 1.02, .98, .98), ball(.36, m, .4, .52, 0), ball(.27, red, .53, .43, 0, 1, 1, 1.02)); body.rotation.z = .12;
+    for (const s of [1, -1]) {
+      body.add(ball(.05, dark, .62, .62, .23 * s), ball(.36, metal('#c98a1c', .35), -.2, .08, .4 * s, 1.25, .72, .34));
+      g.add(tube([[-.02, .55, .18 * s], [.02, .3, .2 * s], [0, .04, .2 * s]], .032, IRON())); for (const a of [-.35, 0, .35]) g.add(tube([[0, .04, .2 * s], [.24 * Math.cos(a), .02, .2 * s + .24 * Math.sin(a)]], .024, IRON()));
+    }
+    const tail = box(.62, .06, .3, metal('#c98a1c', .35), -.78, .2, 0, .025); tail.rotation.z = -.42; body.add(tail);
+    const beak = cyl(0, .085, .26, gloss('#3b2a1e', .3), .8, .47, 0, o => { o.rotation.z = -Math.PI / 2 - .25; }); body.add(beak); body.position.set(-.12, .98, 0); g.add(body);
+    g.add(tube([[.7, 1.5, .02], [.82, 1.38, .09], [.86, 1.1, .0], [.92, .8, .07], [.9, .45, -.03], [.96, .02, .02]], .05, gloss('#f08aa6', .3)), box(2.25, .1, 1.2, gloss('#3f8f45', .85, { clearcoat: .1 }), .1, 0, 0, .04), ball(.15, gloss('#5a3420', .9, { clearcoat: 0 }), .96, .04, .02, 1.3, .55, 1.2));
+    g.rotation.y = -.25; return group(plinth(name, GOLD(), 1.2), on(g, .5));
+  },
+  owl: ({ name }) => {
+    const m = metal('#a8652a', .38), pale = metal('#f3d9a4', .45), gold = GOLD(), dark = gloss('#1f1216', .12), g = new T.Group();
+    g.add(ball(.6, m, 0, .98, 0, .95, 1.18, .82), ball(.47, pale, 0, .88, .2, .9, 1.08, .72), ball(.52, m, 0, 1.68, .02, 1.08, .86, .9));
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - (r % 2); i++) { const x = (i - (3 - (r % 2)) / 2) * .19, y = 1.16 - r * .17, z = .2 + .34 * Math.sqrt(Math.max(0, 1 - (x / .43) ** 2 - ((y - .88) / .51) ** 2)); g.add(ball(.062, m, x, y, z, 1, .8, .5)); }
+    for (const s of [1, -1]) {
+      const wing = ball(.42, metal('#7d4519', .4), .53 * s, .98, -.02, .34, 1.35, .82); wing.rotation.z = .12 * s; const ear = cyl(0, .15, .42, m, .36 * s, 2.12, .02); ear.rotation.z = -.42 * s;
+      g.add(wing, ear, cyl(.245, .245, .06, pale, .235 * s, 1.72, .43, o => { o.rotation.x = Math.PI / 2; }), mesh(new T.TorusGeometry(.225, .035, 16, 60), gold, .235 * s, 1.72, .46), ball(.17, gloss('#ffc93a', .15), .235 * s, 1.72, .43, 1, 1, .5), ball(.095, dark, .235 * s, 1.72, .49, 1, 1, .5), ball(.026, gloss('#ffffff', .1), .235 * s + .035, 1.765, .54));
+      for (const x of [-.09, 0, .09]) g.add(ball(.06, gold, .2 * s + x, .27, .3, .75, 1.1, 1.3));
+    }
+    g.add(cyl(.085, 0, .24, gold, 0, 1.54, .52, o => { o.rotation.x = .3; }), tube([[-1.05, .3, .02], [-.5, .2, .1], [.2, .22, .12], [1.0, .1, 0]], .095, gloss('#5a3420', .7, { clearcoat: .1 })));
+    const s = new T.Shape(); s.absarc(0, 0, .52, .75, Math.PI * 2 - .75 + .0, false); s.absarc(.3, 0, .394, Math.PI * 2 - 1.1, 1.1, true); s.closePath(); const moon = extrude(s, .07, SILVER(), .025, -.72, 1.85, -.5); moon.rotation.z = .35; g.add(moon, extrude(star(.13), .04, gold, .012, .86, 2.2, -.3), extrude(star(.09), .04, gold, .012, 1.0, 1.72, -.3), cyl(.025, .025, 1.5, IRON(), -1.0, .9, -.46), cyl(.018, .018, 2.1, IRON(), .86, 1.1, -.3), cyl(.018, .018, 1.6, IRON(), 1.0, .85, -.3));
+    return group(plinth(name, GOLD(), 1.16), on(g, .45));
+  },
   rowz: ({ name }) => {
     const g = new T.Group(), step = gloss('#b9aca2', .85, { clearcoat: .1 }), c = ['#de4181', '#de4181', '#fff3e0', '#de4181'];
     for (let r = 0; r < 4; r++) { g.add(box(2.1, .3 * (r + 1), .44, step, 0, .15 * (r + 1), .62 - r * .42, .015)); for (let i = 0; i < 5; i++) { if (r === 3 && i === 3) continue; const x = -.8 + i * .4, y = .3 * (r + 1), z = .62 - r * .42, m = paint(c[r]); const back = box(.31, .34, .05, m, x, y + .24, z - .13, .02); back.rotation.x = -.12; g.add(box(.31, .05, .24, m, x, y + .09, z, .02), back); } }

@@ -5,7 +5,7 @@ import { prize } from '../prizes.js';
 const SHELVES = [
   ['Silverware', null, 'champion cup armband medal house lifebelt padlock cannon'],
   ['Best by position', 'Average points for each player who counted, before any captain’s doubling.', 'glove wall gears net'],
-  ['The odd shelf', 'Nobody set out to win these.', 'tiles candlestick blocks signpost book bouquet clock'],
+  ['The odd shelf', 'Nobody set out to win these.', 'tiles candlestick blocks signpost book bouquet worm owl clock'],
   ['Regrets', null, 'dented bench brokenband button crystal coaster cards rowz piggy spoon'],
 ];
 const SHELF = Object.fromEntries(SHELVES.flatMap(([, , models], i) => models.split(' ').map(m => [m, i])));
@@ -24,7 +24,7 @@ const prime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) i
 
 /** Works out every award. Each one names its trophy, its winners and why. */
 export async function awards() {
-  const [{ transfers, spells }, squads, { odd }] = await Promise.all([need('moves'), need('squads'), need('extras')]);
+  const [{ transfers, spells }, squads, { odd, habits }] = await Promise.all([need('moves'), need('squads'), need('extras')]);
   // Teams that have made no transfers sit out any award that doing nothing would win.
   const busy = D.managers.filter(m => !m.idle), inPlay = m => !D.managers[m].idle, W = D.weekly.filter(r => inPlay(r.m)), n = D.gws.length;
   const plain = transfers.filter(t => valueIn(t, 'netHeld') != null), val = t => valueIn(t, 'netHeld');
@@ -89,6 +89,11 @@ export async function awards() {
   give('book', 'The A to Z', az, `Has owned players whose surnames start with ${letters[az[0].i].size} of the 26 letters.${az.length > 1 ? '' : gaps.length ? ` Missing: ${list(gaps).join('')}.` : ' The full alphabet.'}`);
   const second = m => m.weeks.filter(r => r.gwRank === 2).length, maid = top(D.managers, second);
   if (second(maid[0])) give('bouquet', 'Always the bridesmaid', maid, `Second-best score of the week ${second(maid[0]) === 1 ? 'once' : `${second(maid[0])} times`}${maid.length > 1 ? ' each' : `, against ${plural(maid[0].won, 'outright win')}`}.`);
+  // two trips could be a coincidence, so early bird asks for three
+  const keen = D.managers.filter(m => habits[m.i].trips > 2), early = keen.length ? top(keen, m => habits[m.i].typical) : [];
+  if (early.length) give('worm', 'Early bird', early, `Typically does its transfers ${plural(habits[early[0].i].typical, 'hour')} before the deadline, ahead of anyone else.`);
+  const nights = m => habits[m.i].night, owl = top(D.managers, nights);
+  if (nights(owl[0])) give('owl', 'Night owl', owl, `${plural(nights(owl[0]), 'trip')} to the transfer market between midnight and 6am, UK time${owl.length > 1 ? ', each' : ''}.`);
   const dash = D.managers.filter(m => odd[m.i].late), late = dash.length ? low(dash, m => odd[m.i].late[0]) : [];
   if (late.length) { const [min, gw, a, b] = odd[late[0].i].late; give('clock', 'Cutting it fine', late, [pl(a), ' for ', pl(b), ` in `, teamWeek(gw, late[0].i), `, ${min < 1 ? 'under a minute' : min < 120 ? plural(min, 'minute') : plural(Math.floor(min / 60), 'hour')} before the deadline. The latest transfer of the season.`]); }
   const cost = m => odd[m.i].yellow + 3 * odd[m.i].red, dirty = top(D.managers, cost);

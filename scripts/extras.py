@@ -4,7 +4,8 @@ Written to data/extras.json by build_site.py.
 """
 import math, random
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
+from statistics import median
 
 GOAL = {'GKP': 10, 'DEF': 6, 'MID': 5, 'FWD': 4}      # FPL points per goal
 ASSIST = 3
@@ -202,7 +203,43 @@ def build(read, ix):
             o = now if g == gws[-1] else odds(g, SIMS_PAST)
             k = len(o)
             past.append([g, [[round(o[i][0], 1), round(sum(o[i][:3]), 1), round(o[i][k - 1], 1)] if i in o else None for i in range(len(teams))]])
-    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix)}
+    return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix), 'habits': habits(read, ix)}
+
+
+when = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00'))
+LANES = [96, 48, 24, 6, 1]      # hours before the deadline where one lane of the chart ends and the next begins
+ONE_TRIP = timedelta(hours=1)
+
+
+def uk(t):
+    """UTC to UK clock time. Worked out here because Windows Python has no time zone data of its own."""
+    def last_sunday(month):
+        d = t.replace(month=month, day=31, hour=1, minute=0, second=0, microsecond=0)
+        return d - timedelta(days=(d.weekday() + 1) % 7)
+    return t + timedelta(hours=1) if last_sunday(3) <= t < last_sunday(10) else t
+
+
+def habits(read, ix):
+    """When each team does its business. Moves within an hour of each other are one trip, so a Wildcard counts once.
+    Only totals are written out: the exact times stay in the private files."""
+    deadline = {g['gw']: when(g['deadline_utc']) for g in read('gameweeks')}
+    trips, moves = [[] for _ in ix], [0] * len(ix)
+    for t in sorted(read('transfers'), key=lambda t: when(t['time_utc'])):
+        i, at = ix[t['entry_id']], when(t['time_utc'])
+        moves[i] += 1
+        if trips[i] and trips[i][-1][0] == t['gw'] and at - trips[i][-1][1] <= ONE_TRIP:
+            trips[i].pop()
+        trips[i].append((t['gw'], at))
+    out = []
+    for mine, n in zip(trips, moves):
+        left = [(deadline[g] - at).total_seconds() / 3600 for g, at in mine]
+        lanes, days = [0] * (len(LANES) + 1), [0] * 7
+        for x in left:
+            lanes[sum(x < edge for edge in LANES)] += 1
+        for _, at in mine:
+            days[uk(at).weekday()] += 1
+        out.append({'trips': len(mine), 'moves': n, 'lanes': lanes, 'days': days, 'night': sum(uk(at).hour < 6 for _, at in mine), 'typical': round(median(left)) if left else None})
+    return out
 
 
 def oddities(read, ix):
@@ -216,7 +253,6 @@ def oddities(read, ix):
             o['yellow'] += int(r['yellow_cards'])
             o['red'] += int(r['red_cards'])
             o['pens'] += [[int(p['player_id']), int(p['gw'])]] * int(r['penalties_missed'])
-    when = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00'))
     deadline = {g['gw']: when(g['deadline_utc']) for g in read('gameweeks')}
     for t in read('transfers'):
         left = (deadline[t['gw']] - when(t['time_utc'])).total_seconds()

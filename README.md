@@ -47,7 +47,7 @@ This repository is public. It shows team names and managers' initials, and nothi
 | `scripts/check_structure.py` | Checks the download's key names; prints no values |
 | `scripts/build_csvs.py` | Turns the download into CSVs |
 | `scripts/build_site.py` | Turns the CSVs into `data/` |
-| `scripts/extras.py` | What-if tables, luck and title odds |
+| `scripts/extras.py` | What-if tables, luck, title odds and transfer habits |
 | `scripts/check.py` | Data and privacy checks |
 
 To look at the site locally, run `py -m http.server` in this folder and open http://localhost:8000.
