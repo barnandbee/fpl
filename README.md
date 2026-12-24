@@ -24,6 +24,10 @@ If the fetch is incomplete or a check fails, it stops and keeps the old data. Wh
 git push
 ```
 
+### Scores during a gameweek
+
+`python scripts/live.py` writes the scores so far to `data/live.json`, for the "So far this week" page. It takes a few seconds and touches nothing else. Commit and push that one file to publish it. Between gameweeks it does nothing.
+
 ## Privacy
 
 This repository is public. It shows team names and managers' initials, and nothing else about them.
@@ -47,6 +51,7 @@ This repository is public. It shows team names and managers' initials, and nothi
 | `scripts/check_structure.py` | Checks the download's key names; prints no values |
 | `scripts/build_csvs.py` | Turns the download into CSVs |
 | `scripts/build_site.py` | Turns the CSVs into `data/` |
+| `scripts/live.py` | Scores so far in a gameweek that is still being played |
 | `scripts/extras.py` | What-if tables, luck, title odds and transfer habits |
 | `scripts/check.py` | Data and privacy checks |
 

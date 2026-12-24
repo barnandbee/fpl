@@ -7,6 +7,7 @@ const SECTIONS = [
   ['race', 'Race', 'Season race', 'Rank and points by week'],
   ['gw', 'Weeks', 'Gameweeks', 'Every score and line-up'],
   ['managers', 'Teams', 'Managers', 'A page for each team'],
+  ['live', 'So far', 'So far this week', 'Before it is all over'],
   ['report', 'Report', 'Weekly report', 'The back page'],
   ['odds', 'Title odds', 'Title odds', 'Prizes and the forfeit'],
   ['months', 'Months', 'Manager of the month', 'A winner for each month'],
