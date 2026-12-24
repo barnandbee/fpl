@@ -4,6 +4,8 @@ import * as T from '../vendor/three.min.js';
 const V = (x, y, z = 0) => new T.Vector3(x, y, z), V2 = (x, y) => new T.Vector2(x, y);
 const metal = (color, roughness = .2) => new T.MeshPhysicalMaterial({ color, metalness: 1, roughness, clearcoat: .4, clearcoatRoughness: .15 });
 const gloss = (color, roughness = .3, more) => new T.MeshPhysicalMaterial({ color, roughness, clearcoat: .8, clearcoatRoughness: .2, ...more });
+// for flat faces turned to the camera, which would otherwise mirror the lamps and fade
+const paint = (color, more) => new T.MeshPhysicalMaterial({ color, roughness: .75, envMapIntensity: .62, ...more });
 const cloth = color => new T.MeshPhysicalMaterial({ color, roughness: .62, sheen: 1, sheenRoughness: .4, sheenColor: new T.Color(color).lerp(new T.Color('#fff'), .5), side: T.DoubleSide });
 const GOLD = () => metal('#f2b21c', .17), SILVER = () => metal('#d5dae2', .15), BRONZE = () => metal('#b8692e', .25), IRON = () => metal('#5a5f69', .42);
 
@@ -102,6 +104,94 @@ export const MODELS = {
     for (const [x, y, z] of [[.86, .13, .3], [.86, .13, .02], [1.08, .13, .16], [.93, .34, .16]]) g.add(ball(.135, iron, x, y, z));
     return group(plinth(name, GOLD(), 1.16), on(g, .45));
   },
+  tiles: ({ name }) => {
+    const g = new T.Group(), wood = gloss('#6d3a1c', .4), back = box(2.3, .5, .1, wood, 0, .42, -.1, .03); back.rotation.x = -.3;
+    g.add(box(2.4, .14, .7, wood, 0, .08, .05, .04), back, box(2.4, .16, .1, wood, 0, .2, .32, .03));
+    [['B', 3], ['A', 1], ['N', 1], ['T', 1], ['E', 1], ['R', 1]].forEach(([c, n], i) => { const t = tile(c, n, .36); t.position.set(-.93 + i * .372, .47 + (i % 3) * .012, .1); t.rotation.set(-.3, 0, (i % 2 ? 1 : -1) * .02); g.add(t); });
+    const loose = tile('Q', 10, .36); loose.position.set(.72, .2, .62); loose.rotation.set(-1.3, 0, .5); g.add(loose);
+    g.scale.setScalar(1.1); return group(plinth(name, GOLD(), 1.3), on(g, .45));
+  },
+  candlestick: ({ name }) => {
+    const m = GOLD(), wax = gloss('#fff3e0', .5), g = group(lathe([[0, 0], [.52, 0], [.55, .07], [.42, .14], [.16, .24], [.1, .4], [.2, .52], [.1, .64], [.085, 1.0], [.17, 1.12], [.1, 1.22], [.34, 1.34], [.37, 1.4], [.16, 1.4], [0, 1.4]], m), cyl(.13, .14, .62, wax, 0, 1.7), cyl(.012, .012, .12, gloss('#241316'), 0, 2.06));
+    const flame = lathe([[0, 0], [.08, .08], [.1, .18], [.05, .34], [0, .46]], gloss('#ffb52e', .4, { emissive: '#ff8a00', emissiveIntensity: .9 })); flame.position.y = 2.05; g.add(flame);
+    // the dagger, left where anybody could find it
+    const steel = SILVER(), s = new T.Shape(); s.moveTo(-.085, 0); s.lineTo(.085, 0); s.lineTo(.07, .7); s.lineTo(0, .92); s.lineTo(-.07, .7); s.closePath();
+    const d = group(extrude(s, .02, steel, .015), box(.42, .07, .1, m, 0, -.03, .01, .025), cyl(.05, .055, .3, gloss('#7a1f3d', .4), 0, -.22, .01), ball(.075, m, 0, -.4, .01)); d.scale.setScalar(1.15); d.rotation.set(-1.25, 0, 1.45); d.position.set(.36, .1, .82); g.add(d);
+    return group(plinth(name, GOLD(), 1.16), on(g));
+  },
+  blocks: ({ name }) => {
+    const g = new T.Group(), s = .56, c = ['#de4181', '#1c8cb4', '#f0b429', '#116f42', '#9065f0', '#ba0d01'];
+    [[2, -.6, 0, .1], [3, 0, 0, -.06], [5, .6, 0, .08], [7, -.31, 1, -.1], [11, .3, 1, .07], [13, 0, 2, .16]].forEach(([n, x, y, r], i) => { const b = mesh(new T.BoxGeometry(s, s, s), paint('#fff', { map: face(x => { x.fillStyle = '#fff3e0'; x.fillRect(0, 0, 256, 256); x.strokeStyle = c[i]; x.lineWidth = 34; x.strokeRect(17, 17, 222, 222); x.fillStyle = c[i]; x.font = '170px "League Gothic", sans-serif'; x.fillText(n, 128, 138); }) }), x, s / 2 + y * (s + .004), 0); b.rotation.y = r; g.add(b); });
+    return group(plinth(name, GOLD(), 1.05), on(g));
+  },
+  signpost: ({ name }) => {
+    const m = GOLD(), g = group(cyl(.06, .07, 2.35, IRON(), 0, 1.17), ball(.13, m, 0, 2.42), cyl(.22, .3, .1, IRON(), 0, .05)), c = ['#ba0d01', '#1c8cb4', '#f0b429', '#116f42', '#942b81', '#fff3e0'];
+    c.forEach((k, i) => { const s = new T.Shape(), w = .82 + (i % 3) * .1; s.moveTo(-.2, -.115); s.lineTo(w, -.115); s.lineTo(w + .17, 0); s.lineTo(w, .115); s.lineTo(-.2, .115); s.closePath(); const p = extrude(s, .05, paint(k), .015, 0, 2.14 - i * .3, 0), dot = mesh(new T.TorusGeometry(.045, .014, 10, 28), i === 2 || i === 5 ? IRON() : m, w * .62, 0, .07), o = box(w * .42, .035, .02, i === 2 || i === 5 ? IRON() : m, w * .24, 0, .07, .008); p.add(dot, o); p.rotation.y = [.15, Math.PI - .25, -.35, Math.PI + .3, .4, Math.PI - .1][i]; g.add(p); });
+    return group(plinth(name), on(g));
+  },
+  glove: ({ name }) => {
+    const m = GOLD(), pad = metal('#fff0c0', .4), g = group(box(.98, .92, .34, m, 0, .98, 0, .14)), cap = (r, l) => new T.CapsuleGeometry(r, l, 12, 32);
+    [[-.36, 1.62, .4, .1], [-.12, 1.74, .56, .03], [.12, 1.74, .54, -.04], [.35, 1.62, .4, -.12]].forEach(([x, y, l, r]) => { g.add(mesh(cap(.135, l), m, x, y, 0, o => { o.rotation.z = r; }), mesh(cap(.085, l * .8), pad, x, y, .085, o => { o.rotation.z = r; })); });
+    g.add(mesh(cap(.15, .42), m, .66, 1.1, .02, o => { o.rotation.z = -.75; }), box(.68, .56, .06, pad, 0, 1.0, .19, .025), cyl(.4, .46, .3, m, 0, .36, 0, o => { o.scale.z = .6; }), cyl(.43, .43, .13, gloss('#7a1f3d', .4), 0, .52, 0, o => { o.scale.z = .6; }));
+    return group(plinth(name), on(g, .28));
+  },
+  wall: ({ name }) => {
+    const g = new T.Group(), gold = GOLD(), brick = ['#b4442f', '#a3392a', '#c25338'].map(c => paint(c));
+    g.add(box(1.94, 1.34, .3, gloss('#dccbb8', .8, { clearcoat: 0 }), 0, .69, 0, .01));
+    for (let r = 0; r < 6; r++) { const half = r % 2; for (let i = 0; i < 4 + half; i++) { const end = half && (i === 0 || i === 4), w = end ? .22 : .46, x = half ? (i === 0 ? -.86 : i === 4 ? .86 : -.73 + (i - .5) * .487 + .0) : -.73 + i * .487; g.add(box(w, .195, .4, r === 3 && i === 2 ? gold : brick[(r * 2 + i) % 3], x, .13 + r * .222, 0, .025)); } }
+    g.add(box(2.1, .1, .5, gold, 0, 1.41, 0, .03)); const b = football(.27); b.position.set(.5, .27, .62); g.add(b);
+    return group(plinth(name, GOLD(), 1.14), on(g));
+  },
+  gears: ({ name }) => {
+    const cog = (r, n, mat, hub) => { const s = new T.Shape(), k = Math.PI * 2 / n; for (let i = 0; i < n; i++) for (const [a, q] of [[0, r], [.12, r * 1.17], [.38, r * 1.17], [.5, r]]) s[i || a ? 'lineTo' : 'moveTo'](Math.cos((i + a) * k) * q, Math.sin((i + a) * k) * q); s.closePath(); for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4 + .3, o = new T.Path(); o.absarc(Math.cos(a) * r * .6, Math.sin(a) * r * .6, r * .185, 0, Math.PI * 2, true); s.holes.push(o); } const m = extrude(s, .15, mat, .025); return group(m, cyl(r * .22, r * .22, .3, hub, 0, 0, .08, o => { o.rotation.x = Math.PI / 2; })); };
+    const a = cog(.62, 16, GOLD(), IRON()), b = cog(.42, 11, SILVER(), GOLD()), c = cog(.3, 8, BRONZE(), SILVER()); a.position.set(-.34, .78, 0); b.position.set(.72, 1.22, 0); b.rotation.z = .1; c.position.set(.1, 1.78, 0); c.rotation.z = .25;
+    return group(plinth(name, GOLD(), 1.0), on(group(a, b, c, cyl(.05, .07, .8, IRON(), -.34, .4, -.08), cyl(.05, .07, 1.2, IRON(), .72, .6, -.08), cyl(.05, .07, 1.75, IRON(), .1, .88, -.08))));
+  },
+  net: ({ name }) => {
+    const post = gloss('#ffffff', .2), cord = gloss('#f4e9dc', .7), g = new T.Group(), w = 1.05, H = 1.25, d = .62, line = (...p) => g.add(tube(p, .009, cord, false, 12)), top = .24;
+    g.add(tube([[-w, 0, 0], [-w, H, 0]], .055, post), tube([[w, 0, 0], [w, H, 0]], .055, post), tube([[-w, H, 0], [w, H, 0]], .055, post), ball(.055, post, -w, H, 0), ball(.055, post, w, H, 0));
+    for (let i = 0; i <= 12; i++) { const x = -w + i * w / 6; line([x, H, 0], [x, H - .02, -top], [x, H * .5, -(top + d) / 2 - .06], [x, .01, -d]); }
+    for (let i = 0; i <= 7; i++) { const y = .02 + i * (H - .04) / 7, z = -(d + (top - d) * (y / H)) - .03; line([-w, y, 0], [-w, y, z]); line([w, y, 0], [w, y, z]); line([-w, y, z], [0, y, z - .05], [w, y, z]); }
+    const b = football(.34, GOLD()); b.position.set(.12, .36, .28); g.add(b, box(2.35, .05, 1.35, gloss('#3f8f45', .85, { clearcoat: .1 }), 0, 0, -.12, .02));
+    return group(plinth(name, GOLD(), 1.24), on(g, .47));
+  },
+  cards: ({ name }) => {
+    const card = (c, x, y, z, r) => { const o = box(.86, 1.24, .06, paint(c, { roughness: .55 }), x, y, z, .028); o.rotation.z = r; return o; }, m = SILVER();
+    const whistle = group(cyl(.24, .24, .26, m, 0, 0, 0, o => { o.rotation.x = Math.PI / 2; }), box(.5, .17, .24, m, .3, .155, 0, .03), cyl(.09, .09, .28, gloss('#241316'), 0, 0, 0, o => { o.rotation.x = Math.PI / 2; }), mesh(new T.TorusGeometry(.09, .022, 12, 32), m, -.3, .08, 0)); whistle.position.set(.36, .25, .52); whistle.rotation.y = .3;
+    return group(plinth(name, GOLD(), 1.0), on(group(card('#f7c61e', -.3, .86, -.09, .3), card('#f7c61e', -.03, .92, 0, .04), card('#d3161c', .27, .88, .1, -.24), whistle)));
+  },
+  bouquet: ({ name }) => {
+    const g = new T.Group(), leaf = gloss('#3c8a4d', .6), tones = ['#f7a9c4', '#fff3ee', '#e76a98', '#ffd9c2'];
+    const rose = (c, r) => { const m = cloth(c), o = group(ball(r * .55, m)); for (const [n, q, t, y] of [[3, .42, .5, .12], [5, .62, .8, 0]]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t, p = ball(r * .5, m, Math.cos(a) * r * q, r * y, Math.sin(a) * r * q, 1, 1, .42); p.rotation.set(0, Math.PI / 2 - a, 0); p.rotation.order = 'YXZ'; p.rotation.x = .3; o.add(p); } return o; };
+    const spots = [[0, 0, 1]]; for (let i = 0; i < 6; i++) spots.push([.56, i * Math.PI / 3, 1]); for (let i = 0; i < 9; i++) spots.push([1.02, i * Math.PI * 2 / 9 + .2, .95]);
+    spots.forEach(([t, a, k], i) => { const R = .66, x = Math.sin(t) * Math.cos(a) * R, z = Math.sin(t) * Math.sin(a) * R, y = Math.cos(t) * R, f = rose(tones[(i * 3 + (i > 6)) % 4], .265 * k); f.position.set(x, 1.42 + y * .85, z); f.quaternion.setFromUnitVectors(V(0, 1), V(x, y, z).normalize()); g.add(f); });
+    for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9, l = ball(.24, leaf, Math.cos(a) * .72, 1.5, Math.sin(a) * .72, .5, .1, 1); l.rotation.set(0, -a + Math.PI / 2, 0); g.add(l); }
+    const wrap = lathe([[.13, .1], [.12, .45], [.2, .8], [.62, 1.46]], cloth('#fff6f0')); g.add(ball(.5, leaf, 0, 1.52, 0, 1, .5, 1), wrap);
+    const bow = cloth('#b9bfca'); g.add(mesh(new T.TorusGeometry(.15, .045, 14, 40), bow, 0, .56, 0, o => { o.rotation.x = Math.PI / 2; }), tube([[0, .56, .16], [-.32, .74, .24], [-.38, .46, .24], [0, .55, .18], [.32, .74, .24], [.38, .46, .24], [0, .56, .16]], .04, bow), tube([[0, .54, .18], [-.12, .3, .26], [-.18, .08, .22]], .035, bow), tube([[0, .54, .18], [.12, .3, .26], [.2, .1, .22]], .035, bow));
+    return group(plinth(name, SILVER()), cyl(.1, .3, .2, SILVER(), 0, .53), on(g, .5));
+  },
+  book: ({ name }) => {
+    const cover = paint('#116f42'), g = new T.Group(), m = GOLD(), label = mesh(new T.PlaneGeometry(1.0, .72), paint('#fff', { map: face(x => { x.fillStyle = '#116f42'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#ffd45c'; x.font = '215px "League Gothic", sans-serif'; x.fillText('A–Z', 128, 140); }) }), 0, 1.2, .268);
+    g.add(box(1.3, 1.62, .07, cover, 0, .86, .23, .02), box(1.3, 1.62, .07, cover, 0, .86, -.23, .02), box(.08, 1.62, .52, cover, -.62, .86, 0, .03), box(1.18, 1.5, .4, gloss('#fff3e0', .85, { clearcoat: 0 }), .02, .86, 0, .01), label);
+    for (const y of [.3, .5]) g.add(box(1.02, .035, .02, m, 0, y, .272, .008)); for (const y of [.35, .86, 1.37]) g.add(box(.03, .07, .5, m, -.665, y, 0, .012));
+    ['#ba0d01', '#f0b429', '#1c8cb4', '#942b81', '#de4181'].forEach((c, i) => g.add(box(.1, .15, .025, gloss(c), .645, 1.42 - i * .24, .14 - i * .06, .01))); g.rotation.y = .3;
+    return group(plinth(name), on(g, .42));
+  },
+  clock: ({ name }) => {
+    const red = gloss('#d3161c', .2), m = GOLD(), ink = gloss('#241316', .4), g = new T.Group(), R = o => { o.rotation.x = Math.PI / 2; };
+    g.add(cyl(.72, .72, .42, red, 0, 0, 0, R), mesh(new T.TorusGeometry(.7, .065, 20, 90), m, 0, 0, .21), cyl(.64, .64, .02, gloss('#fff8ee', .5), 0, 0, .215, R));
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, t = box(i % 3 ? .03 : .05, i % 3 ? .08 : .14, .02, ink, Math.sin(a) * .53, Math.cos(a) * .53, .235, .006); t.rotation.z = -a; g.add(t); }
+    const hand = (l, w, a, mat, z) => { const o = group(box(w, l, .02, mat, 0, l / 2 - .05, 0, .006)); o.rotation.z = a; o.position.z = z; g.add(o); }; hand(.36, .06, .06, ink, .25); hand(.52, .042, .3, ink, .27); hand(.56, .018, .62, red, .29); g.add(cyl(.05, .05, .1, m, 0, 0, .26, R));
+    for (const s of [-1, 1]) { const b = group(mesh(new T.SphereGeometry(.3, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), Object.assign(GOLD(), { side: T.DoubleSide })), ball(.05, m, 0, .31, 0), cyl(.03, .03, .2, IRON(), 0, -.06, 0)); b.position.set(s * .46, .72, 0); b.rotation.z = -s * .55; const foot = cyl(.06, .085, .34, m, s * .46, -.76, 0); foot.rotation.z = s * .5; g.add(b, foot); }
+    g.add(box(.05, .26, .05, IRON(), 0, .84, 0, .015), ball(.075, IRON(), 0, 1.0, 0)); g.position.y = 1.33;
+    return group(plinth(name), g);
+  },
+  rowz: ({ name }) => {
+    const g = new T.Group(), step = gloss('#b9aca2', .85, { clearcoat: .1 }), c = ['#de4181', '#de4181', '#fff3e0', '#de4181'];
+    for (let r = 0; r < 4; r++) { g.add(box(2.1, .3 * (r + 1), .44, step, 0, .15 * (r + 1), .62 - r * .42, .015)); for (let i = 0; i < 5; i++) { if (r === 3 && i === 3) continue; const x = -.8 + i * .4, y = .3 * (r + 1), z = .62 - r * .42, m = paint(c[r]); const back = box(.31, .34, .05, m, x, y + .24, z - .13, .02); back.rotation.x = -.12; g.add(box(.31, .05, .24, m, x, y + .09, z, .02), back); } }
+    const b = football(.27); b.position.set(.42, 1.48, -.6); g.add(b); g.rotation.y = -.28;
+    return group(plinth(name, GOLD(), 1.24), on(g));
+  },
   crystal: ({ name }) => {
     const glass = new T.MeshPhysicalMaterial({ color: '#b8a5ff', roughness: .03, metalness: .05, transparent: true, opacity: .5, clearcoat: 1, envMapIntensity: 1.7, depthWrite: false }), core = gloss('#7f4fe0', .2, { emissive: '#43209a', emissiveIntensity: .7 }), g = GOLD(), y = 1.65;
     const b = ball(.78, glass, 0, y); b.renderOrder = 3;
@@ -158,6 +248,19 @@ export const MODELS = {
     g.add(a, b, d, cyl(.52, .52, .1, gold, 0, 0, .34, m => { m.rotation.x = Math.PI / 2; }), mesh(new T.TorusGeometry(.5, .045, 18, 80), gold, 0, 0, .39), extrude(one(), .05, gloss('#241316', .3), .015, .01, -.01, .395)); g.position.y = 1.95; return g;
   },
 };
+/** A square picture drawn on a canvas, for faces that carry letters or numbers. */
+function face(draw) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }
+/** A letter tile with its value in the corner. */
+function tile(letter, n, s) {
+  const front = mesh(new T.PlaneGeometry(s * .9, s * .9), paint('#fff', { map: face(x => { x.fillStyle = '#f3dcae'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#241316'; x.font = '205px "League Gothic", sans-serif'; x.fillText(letter, n > 9 ? 108 : 118, 132); x.font = '68px "League Gothic", sans-serif'; x.fillText(n, n > 9 ? 212 : 220, 212); }) }), 0, 0, .046);
+  return group(box(s, s, .09, gloss('#f3dcae', .45), 0, 0, 0, .02), front);
+}
+/** A football: twelve dark patches spread evenly over a ball. */
+function football(r, mat = gloss('#fffaf2', .25)) {
+  const g = group(ball(r, mat)), dark = gloss('#241316', .3), p = (1 + Math.sqrt(5)) / 2;
+  for (const a of [-1, 1]) for (const b of [-p, p]) for (const v of [V(0, a, b), V(a, b, 0), V(b, 0, a)]) { const d = v.normalize(), o = mesh(new T.SphereGeometry(r * 1.03, 5, 6, 0, Math.PI * 2, 0, .4), dark); o.quaternion.setFromUnitVectors(V(0, 1), d); g.add(o); }
+  g.rotation.set(.35, .3, .1); return g;
+}
 function hazard() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f7bd1e'; x.fillRect(0, 0, 1024, 64); x.fillStyle = '#1f1216';
   for (let i = -1; i < 17; i++) { const k = i * 64; x.beginPath(); x.moveTo(k, 64); x.lineTo(k + 32, 64); x.lineTo(k + 64, 0); x.lineTo(k + 32, 0); x.fill(); }
