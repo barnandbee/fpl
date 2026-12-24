@@ -26,7 +26,9 @@ git push
 
 ### Scores during a gameweek
 
-`python scripts/live.py` writes the scores so far to `data/live.json`, for the "So far this week" page. It takes a few seconds and touches nothing else. Commit and push that one file to publish it. Between gameweeks it does nothing.
+GitHub does this by itself (`.github/workflows/scores.yml`): at 22:07 and 23:07 UTC each night it runs `scripts/live.py`, and publishes `data/live.json` if the scores have changed. Between gameweeks it does nothing. It needs one repository secret, `FPL_LEAGUE_ID`. To run it at another time, open the Actions tab, choose "Scores so far" and press "Run workflow".
+
+GitHub switches timed jobs off after 60 days without a commit, so turn it back on in the Actions tab at the start of a new season.
 
 ## Privacy
 
@@ -52,6 +54,7 @@ This repository is public. It shows team names and managers' initials, and nothi
 | `scripts/check_structure.py` | Checks the download's key names; prints no values |
 | `scripts/build_csvs.py` | Turns the download into CSVs |
 | `scripts/build_site.py` | Turns the CSVs into `data/` |
+| `.github/workflows/scores.yml` | Publishes the scores so far each night |
 | `scripts/live.py` | Scores so far in a gameweek that is still being played |
 | `scripts/extras.py` | What-if tables, luck, title odds and transfer habits |
 | `scripts/check.py` | Data and privacy checks |

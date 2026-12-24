@@ -1,0 +1,36 @@
+name: Scores so far
+
+# Publishes data/live.json for the "So far this week" page. It changes no other file.
+on:
+  schedule:
+    - cron: '7 22,23 * * *'   # UTC: one of the two is 11.07pm in the UK, winter or summer
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: scores
+
+jobs:
+  scores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the scores so far
+        env:
+          FPL_LEAGUE_ID: ${{ secrets.FPL_LEAGUE_ID }}
+        run: python3 -X utf8 scripts/live.py
+      - name: Publish data/live.json if it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Nothing to publish."; exit 0; fi
+          if [ "$(git status --porcelain)" != " M data/live.json" ]; then echo "Refused: more than data/live.json changed."; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Scores so far" data/live.json
+          git push -q || { git pull -q --rebase && git push -q; }
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

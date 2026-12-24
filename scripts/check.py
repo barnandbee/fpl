@@ -86,15 +86,20 @@ def secrets():
     f = PRIVATE / 'managers.csv'
     if not f.exists():
         raise SystemExit('STOP: private/managers.csv is missing, so names cannot be checked. Run the update first.')
+    cfg = PRIVATE / 'config.json'
+    return patterns(read(PRIVATE, 'managers'), json.loads(cfg.read_text(encoding='utf-8'))['league'] if cfg.exists() else None)
+
+
+def patterns(managers, league=None):
+    """What to look for, from rows of team_name, manager and entry_id."""
     out = []
-    for m in read(PRIVATE, 'managers'):
+    for m in managers:
         if not m['manager'].strip():
             continue
         out.append((f"manager name for {m['team_name']}", re.compile(re.escape(plain(m['manager']).strip()))))
         out.append((f"entry id for {m['team_name']}", re.compile(rf"(?<!\d){re.escape(m['entry_id'])}(?!\d)")))
-    cfg = PRIVATE / 'config.json'
-    if cfg.exists():
-        out.append(('league id', re.compile(rf"(?<!\d){json.loads(cfg.read_text(encoding='utf-8'))['league']}(?!\d)")))
+    if league:
+        out.append(('league id', re.compile(rf"(?<!\d){league}(?!\d)")))
     return out
 
 
