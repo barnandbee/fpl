@@ -28,6 +28,8 @@ export async function awards() {
   give('brokenband', 'Armband curse', flop, `${flop[0].weeks.filter(r => r.capBase <= 2).length} captains out of ${flop[0].n} scored 2 or fewer before doubling.`);
   const still = low(busy, m => m.transfers);
   give('padlock', 'Most stubborn manager', still, `${plural(still[0].transfers, 'transfer')} in ${plural(still[0].n, 'gameweek')}, the fewest of anyone who has made one.`);
+  const loyal = low(D.managers, m => m.transfers), t0 = loyal[0].transfers;
+  give('cannon', 'Stick to your guns', loyal, `${t0 ? plural(t0, 'transfer') : 'No transfers at all'}${loyal.length < 2 ? '' : t0 ? ' each' : loyal.length > 2 ? ' from any of them' : ' from either of them'}, the fewest in the league. They picked a squad and stood by it.`);
   const hits = top(busy, m => m.hits);
   if (hits[0].hits) give('button', 'Cannot leave it alone', hits, [`${hits[0].hits} points spent on extra transfers. Their ordinary moves came out ${sign(sum(plain.filter(t => t.m === hits[0].i), val))} overall, after paying for them.`]);
   const miss = top(busy, m => mean(m.weeks, r => r.missed));
@@ -54,8 +56,8 @@ export default async function () {
   const out = await awards(), n = D.gws.length;
   return [
     head('Awards', 'The trophy cabinet', `${out.length} awards after ${n} gameweeks. They are worked out from the data and can change hands every week. Tap a trophy to pick it up and turn it round.`),
-    h('section', {}, h('div', { class: 'honours' }, out.map(a => h('article', {}, prize(a.model, a.winners[0], a.title), h('div', {}, h('h2', {}, a.title), h('p', { class: 'who' }, some(a.winners, m => club(m))), h('p', {}, a.body)))))),
-    D.managers.some(m => m.idle) && h('p', { class: 'note' }, 'Teams that have made no transfers are left out of awards that doing nothing would win.'),
+    h('section', {}, h('div', { class: 'honours' }, out.map(a => h('article', {}, prize(a.model, a.winners[0], a.title, null, a.winners.map(m => m.name).join(' & ')), h('div', {}, h('h2', {}, a.title), h('p', { class: 'who' }, some(a.winners, m => club(m))), h('p', {}, a.body)))))),
+    D.managers.some(m => m.idle) && h('p', { class: 'note' }, 'Teams that have made no transfers can win Stick to your guns, but are left out of other awards that doing nothing would win.'),
     h('p', {}, h('a', { class: 'go', href: '#/months' }, 'Manager of the month'), ' · ', h('a', { class: 'go', href: '#/history' }, 'Titles from past seasons')),
   ];
 }

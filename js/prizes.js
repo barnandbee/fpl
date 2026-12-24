@@ -7,13 +7,13 @@ export const TINT = ['#de4181', '#9065f0', '#ba0d01', '#3811a0', '#116f42', '#40
 export const trophySrc = (model, m) => `trophies/${TINTED.has(model) ? `${model}-${m.colour % TINT.length}` : model}.webp`;
 
 /** A trophy you can tap. `size` is in rem. */
-export const prize = (model, m, title, size) => h('button', { type: 'button', class: 'prize', 'aria-label': `${title}, ${m.name}: look at the trophy in 3D`, style: size && { '--size': `${size}rem` }, on: { click: () => open(model, m, title) } },
+export const prize = (model, m, title, size, names = m.name) => h('button', { type: 'button', class: 'prize', 'aria-label': `${title}, ${names}: look at the trophy in 3D`, style: size && { '--size': `${size}rem` }, on: { click: () => open(model, m, title, names) } },
   h('img', { src: trophySrc(model, m), alt: '', width: 420, height: 420, loading: 'lazy', decoding: 'async' }));
 
-async function open(model, m, title) {
-  const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': `${title} trophy, engraved ${m.name}. Use the arrow keys to turn it.` }), still = h('img', { src: trophySrc(model, m), alt: '' });
+async function open(model, m, title, names) {
+  const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': `${title} trophy, engraved ${names}. Use the arrow keys to turn it.` }), still = h('img', { src: trophySrc(model, m), alt: '' });
   const note = h('p', { class: 'note' }, 'Fetching it from the cabinet.'), close = h('button', { type: 'button', class: 'shut', on: { click: () => box.close() } }, 'Put it back');
-  const box = h('dialog', { class: 'case', 'aria-label': `${title} trophy` }, h('h2', {}, title), h('p', { class: 'who' }, m.name), h('div', { class: 'spin' }, still, canvas), note, close);
+  const box = h('dialog', { class: 'case', 'aria-label': `${title} trophy` }, h('h2', {}, title), h('p', { class: 'who' }, names), h('div', { class: 'spin' }, still, canvas), note, close);
   let live = true, st, raf, last = 0, vel = 0, held = false;
   const gone = () => box.close();
   box.addEventListener('close', () => { live = false; cancelAnimationFrame(raf); st?.dispose(); removeEventListener('hashchange', gone); removeEventListener('resize', fit); box.remove(); });
@@ -25,7 +25,7 @@ async function open(model, m, title) {
   try {
     const [T] = await Promise.all([import('./trophies.js'), document.fonts.load('40px "League Gothic"')]);
     if (!live) return;
-    st = T.stage(canvas, model, { name: m.name, colour: TINT[m.colour % TINT.length] }, canvas.clientWidth);
+    st = T.stage(canvas, model, { name: names, colour: TINT[m.colour % TINT.length] }, canvas.clientWidth);
   } catch { note.textContent = 'This browser cannot show it in 3D, so here is the photograph.'; canvas.remove(); return; }
   st.pivot.rotation.y = -.32; st.draw(); still.remove(); canvas.classList.add('ready'); vel = idle;
   note.textContent = 'Drag to turn it.';

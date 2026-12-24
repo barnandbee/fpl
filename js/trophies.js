@@ -87,6 +87,21 @@ export const MODELS = {
     g.add(lathe([[.58, .44], [.6, .72], [.55, .9], [.36, 1.03], [0, 1.08]], gloss('#d3161c', .14)));
     return group(plinth(name, GOLD(), .95), on(g, .45));
   },
+  cannon: ({ name }) => {
+    const m = GOLD(), wood = gloss('#8a2f22', .4), iron = IRON(), g = new T.Group();
+    // a lathe turned on its side: breech at the back, muzzle at the front
+    const gun = group(lathe([[0, -.98], [.1, -.95], [.13, -.86], [.06, -.78], [.3, -.72], [.37, -.6], [.36, -.3], [.31, .1], [.27, .6], [.25, .95], [.33, 1.05], [.34, 1.15], [.2, 1.18], [.17, .9], [0, .88]], m));
+    for (const [y, r] of [[-.45, .375], [.05, .33], [.5, .29]]) gun.add(mesh(new T.TorusGeometry(r, .035, 16, 72), m, 0, y, 0, o => { o.rotation.x = Math.PI / 2; }));
+    gun.rotation.z = -Math.PI / 2 + .24; gun.position.set(.06, 1.02, 0); g.add(gun);
+    for (const z of [-.5, .5]) {
+      const w = new T.Group(); w.add(mesh(new T.TorusGeometry(.56, .07, 20, 72), wood), mesh(new T.TorusGeometry(.62, .022, 12, 72), iron), cyl(.13, .13, .2, m, 0, 0, 0, o => { o.rotation.x = Math.PI / 2; }));
+      for (let i = 0; i < 10; i++) w.add(cyl(.028, .036, .5, wood, Math.sin(i * Math.PI / 5) * .3, Math.cos(i * Math.PI / 5) * .3, 0, o => { o.rotation.z = -i * Math.PI / 5; }));
+      w.position.set(.05, .64, z); g.add(w);
+    }
+    g.add(cyl(.06, .06, 1.1, iron, .05, .64, 0, o => { o.rotation.x = Math.PI / 2; })); for (const z of [-.2, .2]) g.add(tube([[.2, .7, z], [-.4, .5, z], [-1.0, .07, z * .7]], .065, wood));
+    for (const [x, y, z] of [[.86, .13, .3], [.86, .13, .02], [1.08, .13, .16], [.93, .34, .16]]) g.add(ball(.135, iron, x, y, z));
+    return group(plinth(name, GOLD(), 1.16), on(g, .45));
+  },
   crystal: ({ name }) => {
     const glass = new T.MeshPhysicalMaterial({ color: '#b8a5ff', roughness: .03, metalness: .05, transparent: true, opacity: .5, clearcoat: 1, envMapIntensity: 1.7, depthWrite: false }), core = gloss('#7f4fe0', .2, { emissive: '#43209a', emissiveIntensity: .7 }), g = GOLD(), y = 1.65;
     const b = ball(.78, glass, 0, y); b.renderOrder = 3;
