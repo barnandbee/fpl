@@ -1,7 +1,7 @@
-// "Salted Carmello": the intern's stat of the week. The stat comes from the data; only the facts about nature are written in.
+// "Salted Carmelo": the intern's stat of the week. The stat comes from the data; only the facts about nature are written in.
 import { D, mgr, pl, need, week, top, low, desc, sum, mean, some, plural, int } from './lib.js';
 
-export const INTERN = { name: 'José Navarro Carmelo', job: 'Journalist Intern (29 years old)', column: 'Salted Carmello', face: 'press/carmelo.webp' };
+export const INTERN = { name: 'José Navarro Carmelo', job: 'Journalist Intern (29 years old)', column: 'Salted Carmelo', face: 'press/carmelo.webp' };
 
 // Checked against published figures in December 2026. Sources disagree on animal speeds, so these are round numbers.
 const SPEEDS = [ // miles an hour, flat out
