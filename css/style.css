@@ -365,6 +365,12 @@ footer p{border-top:3px solid var(--rule-strong);padding-top:.8rem}
 .stories{columns:1;border-top:3px solid var(--rule-strong)}
 .stories article{padding:.75rem 0;border-bottom:1px solid var(--rule);break-inside:avoid}
 .stories h2{text-transform:uppercase;font-size:2.1rem}
+.salted{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:.6rem .9rem;align-items:center;margin-top:1.6rem;background:var(--sheet);border:1.5px solid var(--ink);padding:.9rem 1rem}
+.salted img{width:5rem;height:5rem;border-radius:50%;border:2px solid var(--ink);display:block}
+.salted h2{text-transform:uppercase;margin:0}
+.salted .who-by{font-size:.85rem;color:var(--muted)}
+.salted .fact,.salted .note{grid-column:1/-1;margin:0}
+.salted .fact{font-size:1.05rem;max-width:62ch}
 .seasons td,.places td{font:400 1.1rem/1 "League Gothic","Arial Narrow",sans-serif;height:2.1rem}
 .seasons tbody th{font-size:1rem}
 .won{background:#f2b21c;color:#241316}.lost{background:#8a5426;color:#fff3e6}

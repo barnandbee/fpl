@@ -1,6 +1,7 @@
 // The weekly back page. The stories come from stories.js; this lays them out and draws the picture for the group chat.
 import { D, h, head, sec, crest, club, some, teamWeek, gwLink } from '../lib.js';
 import { edition, text, HACK } from '../stories.js';
+import { salted, INTERN } from '../carmelo.js';
 import { prize, TINT } from '../prizes.js';
 
 const M = r => D.managers[r.m];
@@ -40,8 +41,8 @@ async function picture(gw, { splash, rest, W }) {
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
 
-function share(gw, S) {
-  const url = `${location.origin}${location.pathname}#/report/${gw}`, words = [`BANTER LEAGUE, GAMEWEEK ${gw}`, '', S.splash.title.toUpperCase(), `By ${HACK.name}, ${HACK.paper}`, text(S.splash.body), ...S.rest.flatMap(s => ['', s.title.toUpperCase(), text(s.body)]), '', url].join('\n');
+function share(gw, S, C) {
+  const url = `${location.origin}${location.pathname}#/report/${gw}`, words = [`BANTER LEAGUE, GAMEWEEK ${gw}`, '', S.splash.title.toUpperCase(), `By ${HACK.name}, ${HACK.paper}`, text(S.splash.body), ...S.rest.flatMap(s => ['', s.title.toUpperCase(), text(s.body)]), '', INTERN.column.toUpperCase(), `By ${INTERN.name}, ${INTERN.job}`, `${text(C.stat)} ${C.line}`, '', url].join('\n');
   const said = h('p', { class: 'note', role: 'status' }), slot = h('div', { class: 'poster' }, h('p', { class: 'note' }, 'Printing.'));
   const copy = h('button', { type: 'button', class: 'press', on: { click: async () => { try { await navigator.clipboard.writeText(words); said.textContent = 'Copied. Paste it into the chat.'; } catch { said.textContent = 'This browser would not copy it.'; } } } }, 'Copy as text');
   const go = h('button', { type: 'button', class: 'press main', disabled: true }, 'Share picture');
@@ -61,15 +62,20 @@ function share(gw, S) {
 export default async function ({ args }) {
   const gw = args[0] ? +args[0] : D.last;
   if (!D.gws.includes(gw)) throw new Error('There is no report for that week.');
-  const S = await edition(gw), { splash, rest, W, win } = S, go = g => D.gws.includes(g);
+  const [S, C] = await Promise.all([edition(gw), salted(gw)]), { splash, rest, W, win } = S, go = g => D.gws.includes(g);
   const step = (g, t, name) => go(g) ? h('a', { href: `#/report/${g}`, 'aria-label': name }, t) : h('span', { class: 'off', 'aria-hidden': 'true' }, t);
   return [
     h('div', { class: 'splash loud' }, h('div', {}, head(`Gameweek ${gw}, back page`, splash.title, splash.body)), splash.m && h('a', { class: 'badge-big', href: `#/gw/${gw}/${splash.m.slug}`, 'aria-label': `${splash.m.name} line-up` }, crest(splash.m, 150))),
     h('div', { class: 'byline' }, h('img', { src: HACK.face, alt: `${HACK.name}, a man in a trilby with a press card in the band, his face in shadow`, width: 72, height: 72 }), h('p', {}, 'By ', h('b', {}, HACK.name), h('span', {}, `${HACK.job}, `, h('i', { class: 'paper' }, HACK.paper)))),
     h('div', { class: 'stepper' }, step(gw - 1, '←', 'Previous report'), h('select', { 'aria-label': 'Report', on: { change: e => { location.hash = `#/report/${e.target.value}`; } } }, D.gws.map(g => h('option', { value: g, selected: g === gw }, `Gameweek ${g}`))), step(gw + 1, '→', 'Next report')),
     h('div', { class: 'stories' }, rest.map(s => h('article', {}, h('h2', {}, s.title), h('p', {}, s.body)))),
+    h('aside', { class: 'salted', 'aria-labelledby': 'salted' },
+      h('img', { src: INTERN.face, alt: `${INTERN.name}, a moustached man in a yellow shirt, cut from an old football sticker`, width: 96, height: 96 }),
+      h('div', {}, h('h2', { id: 'salted' }, INTERN.column), h('p', { class: 'who-by' }, 'By ', h('b', {}, INTERN.name), `, ${INTERN.job}`)),
+      h('p', { class: 'fact' }, C.stat, ' ', C.line),
+      h('p', { class: 'note' }, 'A made-up column. The real Carmelo has nothing to do with it.')),
     h('div', { class: 'cols two' },
       sec('Winner’s rosette', null, h('div', { class: 'pins wide-pins' }, win.map(r => prize('rosette', M(r), `Gameweek ${gw}`, 11))), h('p', { class: 'who' }, some(win, r => club(r.m))), h('p', {}, teamWeek(gw, win[0].m, 'See the line-up'), ' · ', gwLink(gw, 'All scores'))),
-      share(gw, S)),
+      share(gw, S, C)),
   ];
 }

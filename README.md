@@ -44,7 +44,7 @@ This repository is public. It shows team names and managers' initials, and nothi
 | Path | What it does |
 |---|---|
 | `index.html`, `css/`, `js/`, `fonts/` | The site |
-| `press/` | Portrait of the reporter credited on the back page. He and his paper are made up |
+| `press/` | Portraits for the back page. Minty and his paper are made up. The intern's picture is cut from an old football sticker of a real former player; his column is made up |
 | `crests/` | One crest per team, named after its page address. A team without one gets a plain shield |
 | `trophies/`, `js/trophies.js` | Trophy pictures, and the 3D models they were made from |
 | `vendor/` | The parts of three.js the 3D trophies need, loaded only when one is tapped |
