@@ -267,6 +267,27 @@ export const MODELS = {
     [[.12, .32, 1, -.45, 1], [-.72, -.42, .62, -.3], [.62, -.55, .62, -.6], [-.02, -.72, .56, -.4]].forEach(([x, z, k, r, lead]) => { const o = sheep(lead); o.position.set(x, .04, z); o.scale.setScalar(k); o.rotation.y = r; g.add(o); });
     g.add(cyl(1.14, 1.18, .1, gloss('#3f8f45', .85, { clearcoat: .1 }), 0, .01, 0)); return group(plinth(name, GOLD(), 1.16), on(g, .49));
   },
+  guitar: ({ name }) => {
+    // plugged in, turned up, and a few decades early
+    const g = new T.Group(), m = GOLD(), chrome = SILVER(), red = paint('#a80d16', { clearcoat: .35, clearcoatRoughness: .3 }), ink = gloss('#241316', .35), cream = gloss('#fff3e0', .4), axe = new T.Group();
+    const s = new T.Shape(); s.moveTo(0, -.62); s.bezierCurveTo(.5, -.64, .66, -.3, .52, -.02); s.bezierCurveTo(.44, .14, .42, .2, .47, .34); s.bezierCurveTo(.54, .56, .36, .66, .24, .52); s.bezierCurveTo(.18, .44, .12, .42, 0, .42); s.bezierCurveTo(-.12, .42, -.18, .44, -.24, .52); s.bezierCurveTo(-.36, .66, -.54, .56, -.47, .34); s.bezierCurveTo(-.42, .2, -.44, .14, -.52, -.02); s.bezierCurveTo(-.66, -.3, -.5, -.64, 0, -.62);
+    axe.add(extrude(s, .13, red, .045, 0, 0, -.065), box(.13, 1.2, .07, gloss('#5a3420', .4), 0, .98, .11, .015));
+    for (let i = 0; i < 11; i++) axe.add(box(.13, .012, .02, chrome, 0, .5 + 1.02 * (1 - .9 ** i) / (1 - .9 ** 11), .15, .004));
+    for (const y of [.62, .84, 1.02, 1.2]) axe.add(ball(.02, cream, 0, y, .147, 1, 1, .3));
+    const h = new T.Shape(); [[-.075, 0], [.075, 0], [.15, .16], [.12, .36], [0, .31], [-.12, .36], [-.15, .16]].forEach(([x, y], i) => h[i ? 'lineTo' : 'moveTo'](x, y)); h.closePath(); const top = extrude(h, .05, ink, .012, 0, 1.57, .07); axe.add(top);
+    for (const k of [-1, 1]) for (let i = 0; i < 3; i++) axe.add(cyl(.018, .018, .09, chrome, k * .165, 1.68 + i * .085, .1, o => { o.rotation.z = Math.PI / 2; }), ball(.032, m, k * .215, 1.68 + i * .085, .1));
+    for (const y of [.2, -.06]) axe.add(box(.3, .11, .05, chrome, 0, y, .125, .015)); axe.add(box(.3, .05, .06, m, 0, -.26, .13, .012), box(.22, .05, .05, m, 0, -.4, .125, .012));
+    for (const [x, y] of [[.32, -.2], [.4, -.34], [.24, -.36], [.34, -.48]]) axe.add(cyl(.045, .05, .05, m, x, y, .135, o => { o.rotation.x = Math.PI / 2; }));
+    for (let i = 0; i < 6; i++) { const x = (i - 2.5) * .019; axe.add(tube([[x * 1.7, -.38, .165], [x * 1.6, -.26, .175], [x, 1.57, .163], [x * 1.5, 1.68 + (i % 3) * .08, .135]], .0035, chrome, false, 24)); }
+    axe.scale.setScalar(1.12); axe.position.set(.2, .74, .34); axe.rotation.set(-.12, 0, -.2); g.add(axe);
+    // the amplifier it is leaning on
+    g.add(box(1.5, 1.12, .55, ink, -.12, .58, -.22, .05), box(1.32, .72, .03, gloss('#8a7a6c', .9, { clearcoat: 0 }), -.12, .44, .06, .01), box(1.32, .17, .03, m, -.12, .96, .06, .01));
+    for (let i = 0; i < 6; i++) g.add(cyl(.04, .045, .06, ink, -.64 + i * .15, .96, .1, o => { o.rotation.x = Math.PI / 2; })); g.add(ball(.03, gloss('#ff3b30', .2, { emissive: '#d3161c', emissiveIntensity: .9 }), .44, .96, .09), tube([[-.4, 1.13, -.22], [-.36, 1.25, -.22], [.12, 1.25, -.22], [.16, 1.13, -.22]], .035, ink));
+    g.add(tube([[.42, .3, .5], [.72, .08, .66], [.4, .03, .82], [-.2, .03, .74], [-.62, .03, .5], [-.86, .3, .2], [-.6, .93, .12]], .02, ink));
+    // lightning, in case anyone is still unsure
+    const bolt = new T.Shape(); [[.08, .46], [-.18, -.04], [-.02, -.04], [-.1, -.46], [.2, .1], [.03, .1], [.17, .46]].forEach(([x, y], i) => bolt[i ? 'lineTo' : 'moveTo'](x, y)); bolt.closePath(); const z = extrude(bolt, .06, gloss('#ffc91f', .2), .02, -.72, 1.62, -.2); z.rotation.z = .12; g.add(z);
+    return group(plinth(name, GOLD(), 1.14), on(g, .45));
+  },
   crystal: ({ name }) => {
     const glass = new T.MeshPhysicalMaterial({ color: '#b8a5ff', roughness: .03, metalness: .05, transparent: true, opacity: .5, clearcoat: 1, envMapIntensity: 1.7, depthWrite: false }), core = gloss('#7f4fe0', .2, { emissive: '#43209a', emissiveIntensity: .7 }), g = GOLD(), y = 1.65;
     const b = ball(.78, glass, 0, y); b.renderOrder = 3;

@@ -1,11 +1,11 @@
-import { D, h, head, sec, club, mgr, pl, need, sum, mean, top, low, desc, group, list, neat, sign, plural, some, dec, money, teamWeek, gwLink, pairHref, int } from '../lib.js';
+import { D, h, head, sec, club, pl, need, sum, mean, top, low, desc, group, list, neat, sign, plural, some, dec, money, teamWeek, gwLink, pairHref, int } from '../lib.js';
 import { valueIn } from './transfers.js';
 import { prize } from '../prizes.js';
 
 const SHELVES = [
   ['Silverware', null, 'champion cup armband medal house lifebelt padlock cannon'],
   ['Best by position', 'Average points for each player who counted, before any captain’s doubling.', 'glove wall gears net'],
-  ['The odd shelf', 'Nobody set out to win these.', 'gavel upturned tiles candlestick sheep blocks signpost book bouquet worm owl clock'],
+  ['The odd shelf', 'Nobody set out to win these.', 'gavel upturned tiles candlestick sheep guitar blocks signpost book bouquet worm owl clock'],
   ['Regrets', null, 'dented bench brokenband barn bath button crystal coaster cards rowz piggy spoon'],
 ];
 const SHELF = Object.fromEntries(SHELVES.flatMap(([, , models], i) => models.split(' ').map(m => [m, i])));
@@ -92,7 +92,11 @@ export async function awards() {
   const flock = top(D.managers, m => +shared(m).toFixed(2)), stray = low(D.managers, m => +shared(m).toFixed(2));
   // the team everyone resembles is leading them if it is top of the table, and following them if not
   const leads = flock.some(m => first.some(r => r.m === m.i));
-  give('sheep', leads ? 'Leader of the flock' : 'Follow the flock', flock, [`${dec(shared(flock[0]))} of their 15 players are also in any given rival’s squad, on average${leads ? ', and they are top of the table, so the rest must be copying' : ''}. The most original squad is `, some(stray, m => mgr(m)), `, on ${dec(shared(stray[0]))}.`]);
+  give('sheep', leads ? 'Leader of the flock' : 'Follow the flock', flock, [`${dec(shared(flock[0]))} of their 15 players are also in any given rival’s squad, on average${leads ? ', and they are top of the table, so the rest must be copying' : ''}.`]);
+  if (stray.length < D.managers.length) {
+    const now = sets.at(-1), mine = now.find(x => x.m === stray[0].i), alone = mine ? [...mine.has].filter(p => !now.some(x => x !== mine && x.has.has(p))).length : 0;
+    give('guitar', 'You’re not ready for it, but your kids are gonna love it', stray, `The most original squad in the league. Only ${dec(shared(stray[0]))} of their 15 players are also in any given rival’s squad, on average.${stray.length < 2 && alone ? ` Right now ${alone} of the 15 ${alone === 1 ? 'is' : 'are'} in nobody else’s.` : ''}`);
+  }
   const primes = m => m.weeks.filter(r => prime(r.net)), pr = top(D.managers, m => primes(m).length);
   if (primes(pr[0]).length) give('blocks', 'Prime time', pr, `${plural(primes(pr[0]).length, 'gameweek score')} that ${primes(pr[0]).length === 1 ? 'was a prime number' : 'were prime numbers'}${pr.length > 1 ? ' each' : [': ', ...list(primes(pr[0]).map(r => r.net))].join('')}.`);
   const clubs = Object.keys(D.clubs), seen = D.managers.map(m => new Set(picks.filter(r => r.m === m.i).map(r => D.p[r.p].club))), tour = top(D.managers, m => seen[m.i].size), missing = clubs.filter(c => !seen[tour[0].i].has(c));
