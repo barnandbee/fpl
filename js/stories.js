@@ -64,13 +64,12 @@ function find(gw, { squads, extras, moves }) {
   const bench = top(fair.filter(r => r.chip !== 'bboost'), r => r.bench), most = bench.length && gw >= 5 && bench[0].bench > Math.max(...before.filter(r => r.chip !== 'bboost').map(r => r.bench));
   if (bench[0]?.bench >= 12) add('bench', bench[0], ['Bench nightmare', 'Dugout disgrace', 'Splinters', 'Benchmark', 'Sitting pretty'], bench[0].bench * .8 + (bench[0].bench > bench[0].net ? 10 : 0) + (most ? 10 : 0),
     () => [some(bench, team), ` leave ${pts(bench[0].bench)} on the bench. `, bench.every(w => w.bench > w.net) ? `The bench beat the team${bench.length > 1 ? ' each time' : ''}.` : new Set(bench.map(w => w.net)).size > 1 ? `The teams they picked made ${bench.map(w => w.net).join(', ').replace(/, (?=[^,]*$)/, ' and ')}.` : `The eleven they picked made ${bench[0].net}.`, most && ' It is the most wasted in a week this season.']);
-  // a big score left on the bench by a player with a headline of their own
-  for (const [id, title] of Object.entries(BENCHED)) {
-    const who = teams.filter(t => fair.some(r => r.m === t.m && r.chip !== 'bboost')).map(t => ({ m: t.m, on: t.on, x: t.picks.find(p => p.p === +id && !p.mult) })).filter(t => t.x?.pts >= 15);
-    if (!who.length) continue;
+  // a headline written for one week: one player's score left on the bench
+  const once = ONE_OFF[gw], left = once ? teams.map(t => ({ m: t.m, on: t.on, x: t.picks.find(p => p.p === once.p && !p.mult) })).filter(t => t.x?.pts >= 15) : [];
+  if (left.length) {
     // a swap within the same position is always allowed
-    const spot = D.p[+id].pos, worst = who.length === 1 ? low(who[0].on.filter(p => D.p[p.p].pos === spot), p => p.pts)[0] : null;
-    add('benched', who[0], [title], who[0].x.pts * 1.6, () => [some(who, team), ' leave ', pl(+id), ` and ${pts(who[0].x.pts)} on the bench.`, worst && worst.pts < who[0].x.pts && [' ', pl(worst.p), `, picked ahead, scored ${worst.pts}.`]], +id);
+    const spot = D.p[once.p].pos, worst = left.length === 1 ? low(left[0].on.filter(p => D.p[p.p].pos === spot), p => p.pts)[0] : null;
+    add('benched', left[0], [once.title], left[0].x.pts * 1.6, () => [some(left, team), ' leave ', pl(once.p), ` and ${pts(left[0].x.pts)} on the bench.`, worst && worst.pts < left[0].x.pts && [' ', pl(worst.p), `, picked ahead, scored ${worst.pts}.`]], once.p);
     out.at(-1).must = true;
   }
   const subs = squads.subs.filter(s => s.gw === gw), sub = subs.length ? top(subs, s => s.gain)[0] : null, hands = sub && subs.filter(s => s.in === sub.in && s.out === sub.out);
@@ -142,8 +141,8 @@ function find(gw, { squads, extras, moves }) {
   return { out, W, win };
 }
 
-// headlines kept for one player, by player_id: 453 is Barnes
-const BENCHED = { 453: 'Barnes Bridge(r) Diversion' };
+// by gameweek; p is a player_id, 453 being Barnes
+const ONE_OFF = { 18: { p: 453, title: 'Barnes Bridge(r) Diversion' } };
 const REGULARS = ['star', 'race', 'forfeit'], OTHERS = 5;
 // what is left of a story's heat when the same kind led the page 1, 2, 3... weeks ago
 const STALE = [.2, .3, .45, .6, .75, .9], SAME_TEAM = [.75, .9];
