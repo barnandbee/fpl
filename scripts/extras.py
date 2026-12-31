@@ -205,7 +205,8 @@ def build(read, ix):
         for g in gws:
             if g < MIN_WEEKS:
                 continue
-            o = now if g == gws[-1] else odds(g, SIMS_PAST)
+            # from gameweek 17 on, a week keeps the odds it was published with. Earlier ones were worked out with fewer runs
+            o = now if g == gws[-1] else odds(g, SIMS if g >= 17 else SIMS_PAST)
             k = len(o)
             past.append([g, [[round(o[i][0], 1), round(sum(o[i][:3]), 1), round(o[i][k - 1], 1)] if i in o else None for i in range(len(teams))]])
     return {'weeks': season, 'whatif': whatif, 'luck': luck, 'sims': SIMS, 'odds': [now[i] for i in range(len(teams))] if now else None, 'oddsByWeek': past, 'odd': oddities(read, ix), 'clubs': club_points(read, ix), 'habits': habits(read, ix), 'events': events(read)}
