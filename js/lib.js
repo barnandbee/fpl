@@ -129,7 +129,8 @@ export const club = (m, size = 30) => h('a', { class: 'mgr club', href: `#/manag
 export const mgr = (m, label) => h('a', { class: 'mgr', href: `#/manager/${M(m).slug}` }, key(m), h('span', {}, label || M(m).name));
 export const gwLink = (g, label) => h('a', { href: `#/gw/${g}` }, label || `GW${g}`);
 export const teamWeek = (g, m, label) => h('a', { href: `#/gw/${g}/${M(m).slug}` }, label || `GW${g}`);
-export const pl = (id, label) => id == null ? 'No one' : h('a', { href: `#/player/${id}` }, label || D.p[id]?.name || 'Unknown');
+// someone new to the league has no page until their first week is counted
+export const pl = (id, label) => id == null ? 'No one' : D.p[id] ? h('a', { href: `#/player/${id}` }, label || D.p[id].name) : h('span', {}, label || 'Unknown');
 export const pairHref = (a, b) => `#/h2h/${M(a).slug}/${M(b).slug}`;
 export const chip = c => c ? h('span', { class: 'chip' }, CHIP[c]) : null;
 
